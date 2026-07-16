@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Centro demostrativo de seguimiento del trabajo de campo del Proyecto de Movilidad Escolar Segura (PME)." />
+  <title>Centro de seguimiento de campo · PME</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --navy-950:#052B46;
+      --navy-900:#063B5C;
+      --navy-800:#075174;
+      --teal-700:#008B96;
+      --teal-600:#00A6B2;
+      --teal-500:#21BBC3;
+      --green-500:#A8C936;
+      --sky-100:#DDF1F5;
+      --surface:#FFFFFF;
+      --canvas:#EEF4F7;
+      --text:#1E3342;
+      --muted:#687B88;
+      --line:#D8E4E9;
+      --danger:#D64D57;
+      --warning:#E69B20;
+      --success:#1B9C6A;
+      --info:#2E7BC4;
+      --shadow:0 12px 30px rgba(5,43,70,.08);
+      --shadow-soft:0 6px 18px rgba(5,43,70,.06);
+      --radius:18px;
+      --sidebar:256px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--canvas);color:var(--text);font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    a{color:inherit}
+    .app-shell{min-height:100vh;display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;background:linear-gradient(165deg,var(--navy-950),var(--navy-900));color:#fff;padding:20px 16px;display:flex;flex-direction:column;z-index:50;overflow:auto}
+    .brand{display:flex;gap:12px;align-items:center;padding:4px 8px 22px;border-bottom:1px solid rgba(255,255,255,.13)}
+    .brand-mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#fff,#d9f3f5);display:grid;place-items:center;color:var(--navy-900);box-shadow:0 8px 20px rgba(0,0,0,.16)}
+    .brand-mark svg{width:28px;height:28px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .brand-title{font-size:17px;font-weight:800;line-height:1.1}
+    .brand-sub{font-size:11px;color:#bfe2ea;margin-top:5px;letter-spacing:.04em;text-transform:uppercase}
+    .demo-pill{margin:16px 8px 8px;padding:9px 11px;border-radius:12px;background:rgba(168,201,54,.15);border:1px solid rgba(168,201,54,.4);color:#eaf7bd;font-size:12px;display:flex;gap:8px;align-items:center}
+    .demo-dot{width:8px;height:8px;border-radius:50%;background:var(--green-500);box-shadow:0 0 0 4px rgba(168,201,54,.14)}
+    .nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#8fc5d0;margin:18px 10px 8px;font-weight:700}
+    .nav{display:flex;flex-direction:column;gap:5px}
+    .nav-btn{border:0;background:transparent;color:#d9edf2;border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:11px;text-align:left;font-weight:650;transition:.18s ease}
+    .nav-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+    .nav-btn.active{background:linear-gradient(90deg,rgba(0,166,178,.33),rgba(0,166,178,.13));color:#fff;box-shadow:inset 3px 0 var(--teal-500)}
+    .nav-icon{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:14px}
+    .sidebar-footer{margin-top:auto;padding:18px 8px 4px;color:#a8ced6;font-size:11px;border-top:1px solid rgba(255,255,255,.12)}
+    .sidebar-footer strong{color:white}
+    .main{min-width:0;padding:0 28px 38px}
+    .topbar{min-height:86px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:sticky;top:0;background:rgba(238,244,247,.94);backdrop-filter:blur(12px);z-index:35;padding:14px 0;border-bottom:1px solid rgba(216,228,233,.65)}
+    .topbar-left{display:flex;align-items:center;gap:13px;min-width:0}
+    .menu-btn{display:none;border:1px solid var(--line);background:#fff;width:42px;height:42px;border-radius:12px;color:var(--navy-900)}
+    .title-wrap{min-width:0}
+    .page-title{font-size:24px;line-height:1.2;margin:0;font-weight:850;color:var(--navy-950);letter-spacing:-.02em}
+    .page-subtitle{margin-top:4px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--navy-900);border-radius:12px;padding:10px 13px;font-weight:750;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 5px rgba(5,43,70,.03)}
+    .btn:hover{border-color:#aac5ce;background:#f9fcfd}
+    .btn.primary{border-color:var(--teal-600);background:var(--teal-600);color:#fff}
+    .btn.primary:hover{background:var(--teal-700)}
+    .btn.ghost{background:transparent;box-shadow:none}
+    .filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:18px 0;box-shadow:var(--shadow-soft);display:grid;grid-template-columns:repeat(6,minmax(130px,1fr)) auto;gap:10px;align-items:end}
+    .filter-group label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em;display:block;margin:0 0 6px 2px}
+    .control{width:100%;height:40px;border:1px solid var(--line);background:#fbfdfe;border-radius:10px;padding:0 10px;color:var(--text);outline:none}
+    .control:focus{border-color:var(--teal-600);box-shadow:0 0 0 3px rgba(0,166,178,.12)}
+    .reset-mini{height:40px;width:42px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy-900)}
+    .view{display:none;animation:fade .22s ease}
+    .view.active{display:block}
+    @keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:22px 0 13px}
+    .section-title{font-size:18px;margin:0;color:var(--navy-950);font-weight:850}
+    .section-note{color:var(--muted);font-size:12px;margin-top:3px}
+    .data-note{font-size:11px;color:#6b7e8a;background:#f7fafb;border:1px dashed #c9d9df;border-radius:9px;padding:7px 10px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(6,minmax(145px,1fr));gap:12px}
+    .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow-soft);position:relative;overflow:hidden;min-height:128px}
+    .kpi::after{content:"";position:absolute;width:84px;height:84px;border-radius:50%;right:-28px;top:-29px;background:var(--accent-soft,#e8f5f7)}
+    .kpi-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+    .kpi-icon{width:36px;height:36px;border-radius:11px;background:var(--accent-soft,#e8f5f7);color:var(--accent,var(--teal-700));display:grid;place-items:center;font-weight:900}
+    .kpi-delta{font-size:11px;font-weight:800;color:var(--success);background:#eaf7f1;border-radius:999px;padding:4px 7px}
+    .kpi-value{font-size:27px;font-weight:900;color:var(--navy-950);margin-top:12px;line-height:1}
+    .kpi-label{color:var(--muted);font-weight:650;margin-top:7px;font-size:12px}
+    .grid-2{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+    .grid-equal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-soft);padding:17px;min-width:0}
+    .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .card-title{font-size:15px;font-weight:850;color:var(--navy-950);margin:0}
+    .card-sub{font-size:11px;color:var(--muted);margin-top:3px}
+    .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 8px;font-size:10px;font-weight:850;background:#eef7f8;color:var(--teal-700);white-space:nowrap}
+    .overall-wrap{display:grid;grid-template-columns:172px 1fr;align-items:center;gap:20px}
+    .ring{--p:0;--ring-color:var(--teal-600);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ring-color) calc(var(--p)*1%),#e4edf1 0);position:relative;margin:auto}
+    .ring::before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+    .ring-center{position:relative;text-align:center}
+    .ring-value{font-size:30px;font-weight:900;color:var(--navy-950)}
+    .ring-label{font-size:11px;color:var(--muted)}
+    .metric-row{display:grid;grid-template-columns:135px 1fr 55px;gap:9px;align-items:center;margin:11px 0}
+    .metric-name{font-size:12px;color:#3c5260;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .progress{height:9px;background:#e7eef1;border-radius:999px;overflow:hidden}
+    .progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--teal-600),#52c8ce);width:0;transition:width .35s ease}
+    .metric-value{text-align:right;font-weight:850;font-size:12px;color:var(--navy-900)}
+    .chart-box{position:relative;height:265px}
+    canvas{width:100%;height:100%;display:block}
+    .zone-list{display:flex;flex-direction:column;gap:10px}
+    .zone-item{display:grid;grid-template-columns:86px 1fr 48px;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid #edf2f4}
+    .zone-item:last-child{border-bottom:0}
+    .zone-name{font-weight:800;font-size:12px;display:flex;align-items:center;gap:7px}
+    .zone-dot{width:9px;height:9px;border-radius:50%}
+    .zone-meta{font-size:10px;color:var(--muted)}
+    .alert-list,.upcoming-list{display:flex;flex-direction:column;gap:9px;max-height:332px;overflow:auto;padding-right:3px}
+    .alert-item,.upcoming-item{border:1px solid #e4ecef;border-radius:13px;padding:11px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;background:#fcfefe}
+    .alert-level{width:10px;height:10px;border-radius:50%;margin-top:5px}
+    .alert-main strong,.upcoming-main strong{font-size:12px;color:var(--navy-950)}
+    .alert-main p,.upcoming-main p{font-size:11px;color:var(--muted);margin:4px 0 0}
+    .small-date{font-size:10px;color:var(--muted);white-space:nowrap}
+    .empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;background:#fbfdfe}
+    .map-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,.65fr);gap:14px}
+    .map-card{min-height:650px;position:relative;overflow:hidden}
+    #mapContainer{width:100%;height:575px;background:linear-gradient(145deg,#f7fbfc,#edf6f8);border-radius:15px;border:1px solid #dfeaec;overflow:hidden;position:relative}
+    #mapContainer.leaflet-container{width:100%;height:100%;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:#e8f1f4}
+    #mapContainer .leaflet-control-zoom a{color:var(--navy-900)}
+    #mapContainer .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 12px 30px rgba(5,43,70,.17)}
+    #mapContainer .leaflet-popup-content{margin:13px 15px;min-width:210px}
+    .map-popup-title{font-weight:900;color:var(--navy-950);font-size:13px;margin-bottom:3px}
+    .map-popup-sub{color:var(--muted);font-size:10px;margin-bottom:9px}
+    .map-popup-grid{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:10px}
+    .map-popup-grid strong{color:var(--navy-900)}
+    .map-popup-action{margin-top:10px;color:var(--teal-700);font-weight:850;font-size:10px}
+    .map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted);background:linear-gradient(145deg,#f7fbfc,#edf6f8)}
+    .map-legend{position:absolute;left:30px;bottom:44px;z-index:700;background:rgba(255,255,255,.95);border:1px solid var(--line);padding:10px 12px;border-radius:12px;box-shadow:var(--shadow-soft);font-size:10px;pointer-events:none;backdrop-filter:blur(5px)}
+    .legend-row{display:flex;align-items:center;gap:7px;margin:5px 0}
+    .legend-swatch{width:9px;height:9px;border-radius:50%}
+    .map-point{cursor:pointer;transition:.15s}
+    .map-point:hover{stroke-width:4;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+    .territory-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:13px}
+    .mini-stat{border:1px solid var(--line);border-radius:13px;padding:12px;background:#fbfdfe}
+    .mini-stat strong{display:block;font-size:20px;color:var(--navy-950)}
+    .mini-stat span{font-size:10px;color:var(--muted)}
+    .territory-list{max-height:510px;overflow:auto;padding-right:3px;display:flex;flex-direction:column;gap:8px}
+    .territory-row{border:1px solid #e2eaed;border-radius:12px;padding:10px 11px;display:grid;grid-template-columns:1fr auto;gap:10px;cursor:pointer;background:#fff;transition:.15s}
+    .territory-row:hover{border-color:#9ccbd1;transform:translateY(-1px);box-shadow:0 5px 12px rgba(5,43,70,.06)}
+    .territory-row strong{font-size:12px}
+    .territory-row small{display:block;color:var(--muted);margin-top:2px}
+    .status{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:4px 7px;font-size:9px;font-weight:900;white-space:nowrap}
+    .status.finalizado{background:#e8f6ef;color:#157a53}
+    .status.en_ruta{background:#e8f6f7;color:#087c85}
+    .status.riesgo{background:#fff4df;color:#a36a0e}
+    .status.critico{background:#feecef;color:#b63a45}
+    .status.no_iniciado{background:#edf1f3;color:#657580}
+    .instrument-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .instrument-card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:14px;box-shadow:var(--shadow-soft)}
+    .instrument-icon{width:34px;height:34px;border-radius:11px;background:#e8f6f7;color:var(--teal-700);display:grid;place-items:center;font-weight:900;margin-bottom:10px}
+    .instrument-name{font-size:12px;font-weight:850;min-height:36px;color:var(--navy-950)}
+    .instrument-numbers{display:flex;justify-content:space-between;align-items:end;margin:10px 0 7px}
+    .instrument-numbers strong{font-size:20px;color:var(--navy-950)}
+    .instrument-numbers span{font-size:10px;color:var(--muted)}
+    .table-card{padding:0;overflow:hidden}
+    .table-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:15px 17px;border-bottom:1px solid var(--line)}
+    .table-wrap{overflow:auto;max-height:620px}
+    table{width:100%;border-collapse:collapse;min-width:920px}
+    th{position:sticky;top:0;z-index:2;background:#f5f9fa;color:#526875;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.045em;padding:11px 12px;border-bottom:1px solid var(--line)}
+    td{padding:11px 12px;border-bottom:1px solid #edf2f4;font-size:11px;vertical-align:top}
+    tbody tr{cursor:pointer}
+    tbody tr:hover{background:#f8fcfd}
+    .td-main{font-weight:800;color:var(--navy-950);font-size:12px}
+    .td-sub{color:var(--muted);font-size:10px;margin-top:2px}
+    .pagination{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+    .page-controls{display:flex;gap:6px}
+    .page-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;color:var(--navy-900)}
+    .quality-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .quality-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow-soft)}
+    .quality-title{font-size:11px;color:var(--muted);font-weight:750}
+    .quality-value{font-size:24px;font-weight:900;color:var(--navy-950);margin:8px 0}
+    .quality-note{font-size:10px;color:var(--muted)}
+    .consent-row{display:grid;grid-template-columns:1.2fr 1fr 54px;gap:10px;align-items:center;margin:12px 0}
+    .consent-name{font-size:11px;font-weight:700}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,24,39,.62);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+    .modal-backdrop.open{display:flex}
+    .modal{width:min(940px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 28px 80px rgba(0,0,0,.3)}
+    .modal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:15px;position:sticky;top:0;background:#fff;z-index:2}
+    .modal-title{font-size:19px;font-weight:900;color:var(--navy-950);margin:0}
+    .modal-sub{font-size:11px;color:var(--muted);margin-top:3px}
+    .close-btn{border:1px solid var(--line);background:#fff;width:38px;height:38px;border-radius:11px;font-size:20px;color:var(--navy-900)}
+    .modal-body{padding:20px}
+    .modal-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .detail-section{border:1px solid var(--line);border-radius:15px;padding:14px}
+    .detail-section h4{font-size:13px;margin:0 0 10px;color:var(--navy-950)}
+    .detail-list{display:flex;flex-direction:column;gap:8px}
+    .detail-line{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding-bottom:7px;border-bottom:1px solid #edf2f4}
+    .detail-line:last-child{border-bottom:0;padding-bottom:0}
+    .toast{position:fixed;right:22px;bottom:22px;background:var(--navy-950);color:#fff;border-radius:13px;padding:12px 15px;box-shadow:0 12px 30px rgba(0,0,0,.24);z-index:120;display:none;max-width:360px}
+    .toast.show{display:block;animation:toastin .25s ease}
+    @keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .info-banner{background:linear-gradient(100deg,var(--navy-900),var(--teal-700));color:#fff;border-radius:17px;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+    .info-banner strong{font-size:16px}
+    .info-banner p{margin:4px 0 0;color:#d6eef1;font-size:11px}
+    .method-tags{display:flex;flex-wrap:wrap;gap:7px}
+    .method-tag{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 9px;font-size:10px;font-weight:750}
+
+    .data-loader{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:18px 0 0;box-shadow:var(--shadow-soft);display:grid;grid-template-columns:auto minmax(220px,1fr) auto auto;gap:12px;align-items:center}
+    .data-loader-icon{width:44px;height:44px;border-radius:13px;background:#e8f6f7;color:var(--teal-700);display:grid;place-items:center;font-size:20px;font-weight:900}
+    .data-loader-copy strong{display:block;color:var(--navy-950);font-size:13px}
+    .data-loader-copy span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+    .file-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--teal-600);background:#fff;color:var(--teal-700);border-radius:12px;padding:10px 13px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .file-picker:hover{background:#eef9fa}
+    .file-picker input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .load-btn:disabled{opacity:.45;cursor:not-allowed}
+    .upload-status{grid-column:2/-1;font-size:11px;color:var(--muted);padding-top:9px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .upload-status.success{color:#157a53}.upload-status.error{color:#b63a45}.upload-status.processing{color:#087c85}
+    .source-badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 8px;background:#eef7f8;color:#087c85;font-weight:800}
+    .department-block{border:1px solid #dfe9ec;border-radius:14px;background:#fff;overflow:hidden}
+    .department-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 13px;background:#f8fbfc;border-bottom:1px solid #e7eef1;cursor:pointer}
+    .department-head:hover{background:#f1f8f9}
+    .department-title{font-weight:850;color:var(--navy-950)}
+    .department-meta{font-size:10px;color:var(--muted);margin-top:3px}
+    .municipality-list{display:flex;flex-direction:column}
+    .municipality-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 76px;gap:10px;align-items:center;padding:10px 13px;border-bottom:1px solid #edf2f4;cursor:pointer}
+    .municipality-row:last-child{border-bottom:0}
+    .municipality-row:hover{background:#fbfdfe}
+    .municipality-name{font-size:12px;font-weight:800;color:var(--navy-950)}
+    .municipality-meta{font-size:10px;color:var(--muted);margin-top:2px}
+    .source-warning{background:#fff8e8;border:1px solid #f1d69b;border-radius:12px;padding:10px 12px;color:#7d5a17;font-size:11px;margin-top:12px}
+
+    .mobile-overlay{display:none}
+    @media(max-width:1350px){
+      .filters{grid-template-columns:repeat(4,minmax(140px,1fr)) auto}
+      .data-loader{grid-template-columns:auto 1fr auto}
+      .data-loader .btn.ghost{display:none}
+      .kpi-grid{grid-template-columns:repeat(3,1fr)}
+      .instrument-grid{grid-template-columns:repeat(3,1fr)}
+    }
+    @media(max-width:1050px){
+      .app-shell{grid-template-columns:1fr}
+      .sidebar{position:fixed;left:-275px;transition:left .22s ease;width:256px}
+      .sidebar.open{left:0}
+      .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(2,24,39,.45);z-index:45}
+      .mobile-overlay.open{display:block}
+      .main{padding:0 18px 30px}
+      .menu-btn{display:inline-grid;place-items:center}
+      .map-layout,.grid-2{grid-template-columns:1fr}
+      .map-card{min-height:650px}
+    }
+    @media(max-width:760px){
+      .topbar{align-items:flex-start}
+      .top-actions .btn span{display:none}
+      .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .data-loader{grid-template-columns:auto 1fr}
+      .file-picker,.data-loader .btn{width:100%}
+      .upload-status{grid-column:1/-1}
+      .filters .reset-mini{width:100%}
+      .kpi-grid,.quality-grid{grid-template-columns:repeat(2,1fr)}
+      .grid-equal,.grid-3,.detail-grid{grid-template-columns:1fr}
+      .instrument-grid{grid-template-columns:repeat(2,1fr)}
+      .overall-wrap{grid-template-columns:1fr}
+      .modal-kpis{grid-template-columns:repeat(2,1fr)}
+      .page-title{font-size:20px}
+    }
+    @media(max-width:470px){
+      .main{padding:0 11px 24px}
+      .filters{grid-template-columns:1fr}
+      .data-loader{grid-template-columns:1fr}
+      .data-loader-icon{display:none}
+      .upload-status{grid-column:1}
+      .kpi-grid,.quality-grid,.instrument-grid{grid-template-columns:1fr}
+      .top-actions{gap:4px}
+      .btn{padding:9px 10px}
+      .info-banner{align-items:flex-start;flex-direction:column}
+    }
+    @media print{
+      .sidebar,.top-actions,.filters,.data-loader,.menu-btn,.pagination,.table-toolbar .btn,.mobile-overlay{display:none!important}
+      .app-shell{display:block}.main{padding:0}.topbar{position:static;background:#fff}.view{display:none!important}.view.active{display:block!important}
+      .card,.kpi,.quality-card,.instrument-card{box-shadow:none;break-inside:avoid}
+      body{background:#fff}.map-layout{grid-template-columns:1fr}.map-card{min-height:auto}#mapContainer{height:480px}
+    }
+  </style>
+</head>
+<body>
+<div class="mobile-overlay" id="mobileOverlay"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" title="Movilidad Escolar Segura" aria-label="Movilidad Escolar Segura"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13.5 16 6l12 7.5"/><path d="M7 13v13h18V13"/><path d="M12 26v-7h8v7"/><path d="M11 14h2M19 14h2M11 18h2M19 18h2"/><path d="M3 27h26"/></svg></div>
+      <div><div class="brand-title">Centro de seguimiento</div><div class="brand-sub">Movilidad Escolar Segura</div></div>
+    </div>
+    <div class="demo-pill"><span class="demo-dot"></span> Demo con metas y registros ficticios</div>
+    <div class="nav-label">Navegación</div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">▦</span><span>Resumen ejecutivo</span></button>
+      <button class="nav-btn" data-view="territories"><span class="nav-icon">⌖</span><span>Cobertura territorial</span></button>
+      <button class="nav-btn" data-view="instruments"><span class="nav-icon">✓</span><span>Instrumentos</span></button>
+      <button class="nav-btn" data-view="sessions"><span class="nav-icon">≡</span><span>Sesiones de campo</span></button>
+      <button class="nav-btn" data-view="quality"><span class="nav-icon">◆</span><span>Calidad y alertas</span></button>
+    </nav>
+    <div class="nav-label">Marco de seguimiento</div>
+    <div style="padding:0 10px;color:#c2e0e6;font-size:11px;line-height:1.65">
+      Identificación territorial<br>Instrumentos y cobertura<br>Consentimientos<br>Novedades y alertas<br>Próximas sesiones<br>Control de calidad
+    </div>
+    <div class="sidebar-footer"><strong>PME · ANSV–ONSV · UTS</strong><br>Fecha de corte demostrativa: 15 de julio de 2026</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+        <div class="title-wrap"><h1 class="page-title" id="pageTitle">Resumen ejecutivo</h1><div class="page-subtitle" id="pageSubtitle">Seguimiento consolidado del levantamiento de campo</div></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="methodBtn" title="Ver metodología"><span>ⓘ</span><span>Metodología</span></button>
+        <button class="btn" id="exportBtn" title="Exportar registros filtrados"><span>⇩</span><span>Exportar CSV</span></button>
+        <button class="btn primary" id="printBtn" title="Imprimir reporte"><span>▣</span><span>Reporte</span></button>
+      </div>
+    </header>
+
+    <section class="data-loader" aria-label="Carga de bases de seguimiento">
+      <div class="data-loader-icon">⇧</div>
+      <div class="data-loader-copy">
+        <strong>Cargar base de seguimiento</strong>
+        <span>Seleccione una base plana CSV o un JSON. También puede seleccionar conjuntamente la capa de sesiones y la tabla relacionada de instrumentos.</span>
+      </div>
+      <label class="file-picker">Seleccionar archivo(s)<input id="dataFiles" type="file" accept=".csv,.json,text/csv,application/json" multiple /></label>
+      <button class="btn primary load-btn" id="loadDataBtn" disabled>Procesar base</button>
+      <button class="btn ghost" id="restoreDemoBtn" title="Restaurar los datos demostrativos">Restaurar demo</button>
+      <div class="upload-status" id="uploadStatus"><span class="source-badge">Datos demostrativos activos</span><span>Los archivos se procesan localmente en el navegador y no se envían a ningún servidor.</span></div>
+    </section>
+
+    <section class="filters" aria-label="Filtros del tablero">
+      <div class="filter-group"><label for="departmentFilter">Departamento</label><select id="departmentFilter" class="control"><option value="all">Todos</option></select></div>
+      <div class="filter-group"><label for="municipalityFilter">Municipio</label><select id="municipalityFilter" class="control"><option value="all">Todos</option></select></div>
+      <div class="filter-group"><label for="instrumentFilter">Instrumento</label><select id="instrumentFilter" class="control"><option value="all">Todos</option></select></div>
+      <div class="filter-group"><label for="statusFilter">Estado</label><select id="statusFilter" class="control"><option value="all">Todos</option><option value="finalizado">Finalizado</option><option value="en_ruta">En ruta</option><option value="riesgo">En riesgo</option><option value="critico">Crítico</option><option value="no_iniciado">No iniciado</option></select></div>
+      <div class="filter-group"><label for="periodFilter">Periodo</label><select id="periodFilter" class="control"><option value="all">Todo el periodo</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="60">Últimos 60 días</option><option value="future">Próximas sesiones</option></select></div>
+      <button class="reset-mini" id="resetFilters" title="Restablecer filtros">↺</button>
+    </section>
+
+    <section class="view active" id="view-dashboard">
+      <div class="info-banner">
+        <div><strong>Seguimiento integral del operativo PME</strong><p>La demostración articula sesiones, cobertura por instrumento, actores participantes, consentimientos, novedades y programación futura.</p></div>
+        <div class="method-tags"><span class="method-tag" id="tagDepartments">22 departamentos</span><span class="method-tag" id="tagMunicipalities">65 municipios</span><span class="method-tag" id="tagSessions">0 sesiones</span><span class="method-tag" id="tagDataMode">Datos simulados</span></div>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="section-head"><div><h2 class="section-title">Estado general del levantamiento</h2><div class="section-note">Avance ponderado frente a las metas demostrativas</div></div><div class="data-note" id="cutNote">Corte: 15/07/2026 · actualización local</div></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Avance consolidado</h3><div class="card-sub">Sesiones, instrumentos y cobertura efectiva</div></div><span class="chip" id="scopeChip">Cobertura nacional</span></div><div class="overall-wrap"><div class="ring" id="overallRing"><div class="ring-center"><div class="ring-value" id="overallValue">0%</div><div class="ring-label">avance ponderado</div></div></div><div id="overallMetrics"></div></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Avance por departamento</h3><div class="card-sub">Comparación rápida de cobertura territorial</div></div><span class="chip">Semáforo operativo</span></div><div class="zone-list" id="zoneList"></div></div>
+      </div>
+      <div class="section-head"><div><h2 class="section-title">Ritmo de ejecución y cobertura</h2><div class="section-note">Evolución semanal y distribución por estado</div></div></div>
+      <div class="grid-equal">
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Sesiones registradas por semana</h3><div class="card-sub">Tendencia de las últimas diez semanas</div></div></div><div class="chart-box"><canvas id="trendCanvas"></canvas></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Instituciones por estado operativo</h3><div class="card-sub">Distribución de la cobertura actual</div></div></div><div class="chart-box"><canvas id="statusCanvas"></canvas></div></div>
+      </div>
+      <div class="section-head"><div><h2 class="section-title">Gestión inmediata</h2><div class="section-note">Alertas priorizadas y próximas actividades</div></div></div>
+      <div class="grid-equal">
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Alertas que requieren gestión</h3><div class="card-sub">Novedades críticas, altas y registros fuera de estándar</div></div><span class="chip" id="alertCountChip">0 alertas</span></div><div class="alert-list" id="alertList"></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Próximas sesiones programadas</h3><div class="card-sub">Agenda operativa de los siguientes 30 días</div></div><span class="chip" id="upcomingCountChip">0 sesiones</span></div><div class="upcoming-list" id="upcomingList"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-territories">
+      <div class="section-head"><div><h2 class="section-title">Cobertura territorial</h2><div class="section-note">Lectura operativa de las instituciones y municipios priorizados</div></div><div class="data-note">Cabeceras municipales · avance por tramos de 25%</div></div>
+      <div class="map-layout">
+        <div class="card map-card"><div class="card-head"><div><h3 class="card-title">Mapa operativo de municipios priorizados</h3><div class="card-sub">Seleccione un círculo para filtrar el tablero por municipio</div></div><span class="chip" id="mapMunicipalityChip">65 municipios</span></div><div id="mapContainer" role="region" aria-label="Mapa interactivo de municipios priorizados"></div><div class="map-legend"><strong>Avance municipal</strong><div class="legend-row"><span class="legend-swatch" style="background:#8A9AA3"></span>0% · No iniciado</div><div class="legend-row"><span class="legend-swatch" style="background:#D64D57"></span>1%–24%</div><div class="legend-row"><span class="legend-swatch" style="background:#E69B20"></span>25%–49%</div><div class="legend-row"><span class="legend-swatch" style="background:#A8C936"></span>50%–74%</div><div class="legend-row"><span class="legend-swatch" style="background:#00A6B2"></span>75%–99%</div><div class="legend-row"><span class="legend-swatch" style="background:#1B9C6A"></span>100% · Completado</div></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Resumen territorial</h3><div class="card-sub">Instituciones dentro del filtro actual</div></div></div><div class="territory-summary" id="territorySummary"></div><div class="territory-list" id="territoryList"></div></div>
+      </div>
+      <div class="section-head"><div><h2 class="section-title">Comparativo por departamento y municipio</h2><div class="section-note">Detalle de actividad, sesiones, instrumentos y alertas</div></div></div>
+      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>Departamento</th><th>Municipio</th><th>Instituciones activas</th><th>Sesiones</th><th>Instrumentos aplicados</th><th>Participantes efectivos</th><th>Alertas</th><th>Estado</th></tr></thead><tbody id="departmentTable"></tbody></table></div></div>
+    </section>
+
+    <section class="view" id="view-instruments">
+      <div class="section-head"><div><h2 class="section-title">Avance por instrumento</h2><div class="section-note">Metas demostrativas alineadas con los instrumentos del XLSForm</div></div><div class="data-note">Las encuestas se miden por participantes efectivos; GIS y cualitativos por aplicaciones</div></div>
+      <div class="instrument-grid" id="instrumentGrid"></div>
+      <div class="section-head"><div><h2 class="section-title">Cobertura y participación</h2><div class="section-note">Desempeño agregado por instrumento y actores</div></div></div>
+      <div class="grid-equal">
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Embudo de participación</h3><div class="card-sub">Convocados, asistentes y participantes efectivos</div></div></div><div class="chart-box"><canvas id="funnelCanvas"></canvas></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Cobertura de instrumentos</h3><div class="card-sub">Porcentaje frente a la meta del filtro actual</div></div></div><div id="instrumentProgressList"></div></div>
+      </div>
+      <div class="section-head"><div><h2 class="section-title">Matriz de resultados por instrumento</h2></div></div>
+      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>Instrumento</th><th>Tipo de aplicación</th><th>Unidad</th><th>Meta</th><th>Logrado</th><th>Brecha</th><th>Avance</th><th>Instituciones con registro</th></tr></thead><tbody id="instrumentTable"></tbody></table></div></div>
+    </section>
+
+    <section class="view" id="view-sessions">
+      <div class="section-head"><div><h2 class="section-title">Sesiones de campo</h2><div class="section-note">Detalle de registros simulados conforme a la estructura del formulario</div></div><div class="filter-group" style="min-width:260px"><label for="sessionSearch">Buscar</label><input class="control" id="sessionSearch" placeholder="Código, IE, municipio o facilitador"></div></div>
+      <div class="card table-card">
+        <div class="table-toolbar"><div><h3 class="card-title">Registro consolidado</h3><div class="card-sub" id="sessionTableCount">0 sesiones</div></div><button class="btn" id="exportSessionsBtn">⇩ Exportar esta tabla</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Código / fecha</th><th>Territorio</th><th>Institución</th><th>Facilitador</th><th>Instrumentos</th><th>Participantes efectivos</th><th>Supervisión ANSV</th><th>Novedad</th><th>Calidad</th></tr></thead><tbody id="sessionTable"></tbody></table></div>
+        <div class="pagination"><span id="pageInfo">Página 1</span><div class="page-controls"><button class="page-btn" id="prevPage">Anterior</button><button class="page-btn" id="nextPage">Siguiente</button></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-quality">
+      <div class="section-head"><div><h2 class="section-title">Calidad, trazabilidad y alertas</h2><div class="section-note">Controles derivados del formulario de seguimiento de sesiones</div></div><div class="data-note">Reglas demostrativas: soportes, envío oportuno, consistencia y supervisión</div></div>
+      <div class="quality-grid" id="qualityGrid"></div>
+      <div class="section-head"><div><h2 class="section-title">Completitud documental</h2><div class="section-note">Soportes consolidados cargados cuando aplican</div></div></div>
+      <div class="grid-equal">
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Consentimientos y autorizaciones</h3><div class="card-sub">Porcentaje de sesiones con soporte esperado</div></div></div><div id="consentList"></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Acompañamiento de Supervisión ANSV</h3><div class="card-sub">Cobertura de observación metodológica y supervisión</div></div></div><div class="chart-box"><canvas id="supervisionCanvas"></canvas></div></div>
+      </div>
+      <div class="section-head"><div><h2 class="section-title">Matriz de alertas y novedades</h2><div class="section-note">Priorización para seguimiento operativo</div></div></div>
+      <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>Prioridad</th><th>Fecha</th><th>Territorio</th><th>Institución</th><th>Categoría</th><th>Descripción</th><th>Afectó avance</th><th>Responsable sugerido</th></tr></thead><tbody id="qualityAlertTable"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><div><h2 class="modal-title" id="modalTitle">Detalle</h2><div class="modal-sub" id="modalSub"></div></div><button class="close-btn" id="closeModal" aria-label="Cerrar">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+<div class="modal-backdrop" id="methodModal" role="dialog" aria-modal="true" aria-labelledby="methodTitle"><div class="modal" style="width:min(760px,100%)"><div class="modal-head"><div><h2 class="modal-title" id="methodTitle">Marco metodológico del seguimiento</h2><div class="modal-sub">Estructura aplicada en esta demostración</div></div><button class="close-btn" id="closeMethod">×</button></div><div class="modal-body"><div class="detail-grid"><div class="detail-section"><h4>Dimensiones monitoreadas</h4><div class="detail-list"><div class="detail-line"><span>1. Identificación territorial</span><strong>Departamento, municipio, IE y sede</strong></div><div class="detail-line"><span>2. Instrumentos</span><strong>Aplicación, estado y cobertura</strong></div><div class="detail-line"><span>3. Participación</span><strong>Convocados, asistentes y efectivos</strong></div><div class="detail-line"><span>4. Soportes</span><strong>Consentimientos y autorizaciones</strong></div><div class="detail-line"><span>5. Novedades</span><strong>Categoría, prioridad e impacto</strong></div><div class="detail-line"><span>6. Continuidad</span><strong>Próxima sesión e instrumentos previstos</strong></div></div></div><div class="detail-section"><h4>Reglas demostrativas de semáforo</h4><div class="detail-list"><div class="detail-line"><span>Finalizado</span><strong>≥ 95%</strong></div><div class="detail-line"><span>En ruta</span><strong>70%–94%</strong></div><div class="detail-line"><span>En riesgo</span><strong>45%–69%</strong></div><div class="detail-line"><span>Crítico</span><strong>1%–44%</strong></div><div class="detail-line"><span>No iniciado</span><strong>0%</strong></div></div></div></div><div class="detail-section" style="margin-top:14px"><h4>Nota de uso</h4><p style="margin:0;color:var(--muted);font-size:12px">Esta aplicación es un prototipo autónomo en HTML. Las metas iniciales son demostrativas. La aplicación puede cargar bases CSV o JSON exportadas desde el seguimiento del PME, procesarlas localmente y actualizar todas las visualizaciones. La cobertura se presenta por departamento y municipio, sin utilizar la clasificación por zonas.</p></div></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const TERRITORIES = [{"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "medellin", "municipality": "Medellín"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "bello", "municipality": "Bello"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "rionegro", "municipality": "Rionegro"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "remedios", "municipality": "Remedios"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "mutata", "municipality": "Mutatá"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "san_luis", "municipality": "San Luis"}, {"zone": "Zona 1", "departmentKey": "antioquia", "department": "Antioquia", "municipalityKey": "giraldo", "municipality": "Giraldo"}, {"zone": "Zona 1", "departmentKey": "bolivar", "department": "Bolívar", "municipalityKey": "cartagena_indias", "municipality": "Cartagena de Indias"}, {"zone": "Zona 1", "departmentKey": "cordoba", "department": "Córdoba", "municipalityKey": "monteria", "municipality": "Montería"}, {"zone": "Zona 2", "departmentKey": "cesar", "department": "Cesar", "municipalityKey": "valledupar", "municipality": "Valledupar"}, {"zone": "Zona 2", "departmentKey": "cesar", "department": "Cesar", "municipalityKey": "aguachica", "municipality": "Aguachica"}, {"zone": "Zona 2", "departmentKey": "la_guajira", "department": "La Guajira", "municipalityKey": "riohacha", "municipality": "Riohacha"}, {"zone": "Zona 2", "departmentKey": "la_guajira", "department": "La Guajira", "municipalityKey": "maicao", "municipality": "Maicao"}, {"zone": "Zona 2", "departmentKey": "magdalena", "department": "Magdalena", "municipalityKey": "santa_marta", "municipality": "Santa Marta"}, {"zone": "Zona 2", "departmentKey": "atlantico", "department": "Atlántico", "municipalityKey": "barranquilla", "municipality": "Barranquilla"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "san_luis_gaceno", "municipality": "San Luis de Gaceno"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "labranzagrande", "municipality": "Labranzagrande"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "santa_sofia", "municipality": "Santa Sofía"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "mongua", "municipality": "Mongua"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "cuitiva", "municipality": "Cuítiva"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "susacon", "municipality": "Susacón"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "el_espino", "municipality": "El Espino"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "corrales", "municipality": "Corrales"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "rondon", "municipality": "Rondón"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "gameza", "municipality": "Gámeza"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "guacamayas", "municipality": "Guacamayas"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "tutaza", "municipality": "Tutazá"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "sativanorte", "municipality": "Sativanorte"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "arcabuco", "municipality": "Arcabuco"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "la_uvita", "municipality": "La Uvita"}, {"zone": "Zona 3", "departmentKey": "boyaca", "department": "Boyacá", "municipalityKey": "chiquiza", "municipality": "Chíquiza"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "bucaramanga", "municipality": "Bucaramanga"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "barrancabermeja", "municipality": "Barrancabermeja"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "san_andres_santander", "municipality": "San Andrés"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "surata", "municipality": "Suratá"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "valle_san_jose", "municipality": "Valle de San José"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "encino", "municipality": "Encino"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "concepcion", "municipality": "Concepción"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "santa_barbara", "municipality": "Santa Bárbara"}, {"zone": "Zona 3", "departmentKey": "santander", "department": "Santander", "municipalityKey": "gambita", "municipality": "Gámbita"}, {"zone": "Zona 3", "departmentKey": "casanare", "department": "Casanare", "municipalityKey": "yopal", "municipality": "Yopal"}, {"zone": "Zona 3", "departmentKey": "norte_santander", "department": "Norte de Santander", "municipalityKey": "san_jose_cucuta", "municipality": "San José de Cúcuta"}, {"zone": "Zona 4", "departmentKey": "caldas", "department": "Caldas", "municipalityKey": "marulanda", "municipality": "Marulanda"}, {"zone": "Zona 4", "departmentKey": "meta", "department": "Meta", "municipalityKey": "villavicencio", "municipality": "Villavicencio"}, {"zone": "Zona 4", "departmentKey": "meta", "department": "Meta", "municipalityKey": "el_dorado", "municipality": "El Dorado"}, {"zone": "Zona 4", "departmentKey": "cundinamarca", "department": "Cundinamarca", "municipalityKey": "soacha", "municipality": "Soacha"}, {"zone": "Zona 4", "departmentKey": "cundinamarca", "department": "Cundinamarca", "municipalityKey": "guatavita", "municipality": "Guatavita"}, {"zone": "Zona 4", "departmentKey": "cundinamarca", "department": "Cundinamarca", "municipalityKey": "bituima", "municipality": "Bituima"}, {"zone": "Zona 4", "departmentKey": "risaralda", "department": "Risaralda", "municipalityKey": "pereira", "municipality": "Pereira"}, {"zone": "Zona 4", "departmentKey": "risaralda", "department": "Risaralda", "municipalityKey": "pueblo_rico", "municipality": "Pueblo Rico"}, {"zone": "Zona 4", "departmentKey": "tolima", "department": "Tolima", "municipalityKey": "ibague", "municipality": "Ibagué"}, {"zone": "Zona 4", "departmentKey": "tolima", "department": "Tolima", "municipalityKey": "saldana", "municipality": "Saldaña"}, {"zone": "Zona 5", "departmentKey": "caqueta", "department": "Caquetá", "municipalityKey": "albania", "municipality": "Albania"}, {"zone": "Zona 5", "departmentKey": "caqueta", "department": "Caquetá", "municipalityKey": "morelia", "municipality": "Morelia"}, {"zone": "Zona 5", "departmentKey": "putumayo", "department": "Putumayo", "municipalityKey": "colon", "municipality": "Colón"}, {"zone": "Zona 5", "departmentKey": "huila", "department": "Huila", "municipalityKey": "neiva", "municipality": "Neiva"}, {"zone": "Zona 5", "departmentKey": "huila", "department": "Huila", "municipalityKey": "tesalia", "municipality": "Tesalia"}, {"zone": "Zona 5", "departmentKey": "huila", "department": "Huila", "municipalityKey": "altamira", "municipality": "Altamira"}, {"zone": "Zona 5", "departmentKey": "narino", "department": "Nariño", "municipalityKey": "pasto", "municipality": "Pasto"}, {"zone": "Zona 5", "departmentKey": "narino", "department": "Nariño", "municipalityKey": "tumaco", "municipality": "San Andrés de Tumaco"}, {"zone": "Zona 5", "departmentKey": "narino", "department": "Nariño", "municipalityKey": "iles", "municipality": "Iles"}, {"zone": "Zona 5", "departmentKey": "cauca", "department": "Cauca", "municipalityKey": "popayan", "municipality": "Popayán"}, {"zone": "Zona 5", "departmentKey": "valle_cauca", "department": "Valle del Cauca", "municipalityKey": "cali", "municipality": "Cali"}, {"zone": "Zona 5", "departmentKey": "valle_cauca", "department": "Valle del Cauca", "municipalityKey": "buenaventura", "municipality": "Buenaventura"}, {"zone": "Zona 5", "departmentKey": "valle_cauca", "department": "Valle del Cauca", "municipalityKey": "palmira", "municipality": "Palmira"}];
+let DEMO_DATE = new Date('2026-07-15T12:00:00');
+const ZONE_COLORS = {'Zona 1':'#0C95B6','Zona 2':'#12A58C','Zona 3':'#5367C8','Zona 4':'#E19A21','Zona 5':'#C15B8D'};
+const INSTRUMENTS = [
+  {id:'entrevista_actor',label:'Entrevista a actor territorial',short:'Entrevistas',mode:'Aplicación completa',unit:'aplicaciones',baseUrban:1,baseRural:1,icon:'E'},
+  {id:'gf_comunidad_educativa',label:'Grupo focal con comunidad educativa',short:'GF comunidad educativa',mode:'Aplicación completa',unit:'aplicaciones',baseUrban:1,baseRural:1,icon:'F'},
+  {id:'gf_comunitario',label:'Grupo focal comunitario',short:'GF comunitario',mode:'Aplicación completa',unit:'aplicaciones',baseUrban:1,baseRural:1,icon:'C'},
+  {id:'enc_docente_directivo',label:'Encuesta a docente/directivo',short:'Docentes/directivos',mode:'Aplicación progresiva',unit:'participantes efectivos',baseUrban:8,baseRural:5,icon:'D'},
+  {id:'enc_estudiantes',label:'Encuesta a estudiantes',short:'Estudiantes',mode:'Aplicación progresiva',unit:'participantes efectivos',baseUrban:55,baseRural:32,icon:'A'},
+  {id:'enc_acudientes',label:'Encuesta a acudientes',short:'Acudientes',mode:'Aplicación progresiva',unit:'participantes efectivos',baseUrban:28,baseRural:18,icon:'H'},
+  {id:'enc_transportadores',label:'Encuesta a transportadores escolares',short:'Transportadores',mode:'Aplicación progresiva',unit:'participantes efectivos',baseUrban:6,baseRural:3,icon:'T'},
+  {id:'instrumento_gis',label:'Instrumento GIS/geoespacial',short:'GIS / geoespacial',mode:'Aplicación progresiva',unit:'aplicaciones',baseUrban:1,baseRural:1,icon:'G'}
+];
+const FACILITATORS = ['Laura Gómez','Andrés Martínez','Natalia Rojas','Felipe Torres','Diana Cárdenas','Carlos Méndez','Paula Hernández','Julián Vargas','María Camila Ortiz','Sergio Ramírez'];
+const NOVELTIES = [
+  {category:'Logística',desc:'Retraso en el inicio por disponibilidad del espacio asignado.'},
+  {category:'Metodológica',desc:'Fue necesario reorganizar el orden de aplicación de los instrumentos.'},
+  {category:'Técnica/tecnológica',desc:'Intermitencia de conectividad; el registro se almacenó en el dispositivo.'},
+  {category:'Acceso o autorización de la IE',desc:'La autorización institucional requirió validación adicional.'},
+  {category:'Baja asistencia',desc:'La asistencia fue inferior a la convocatoria prevista.'},
+  {category:'Horarios',desc:'Cruce con una actividad académica redujo el tiempo disponible.'},
+  {category:'Clima',desc:'La lluvia limitó la observación exterior del entorno escolar.'},
+  {category:'Transporte',desc:'Novedad de desplazamiento del equipo de campo hacia la sede.'},
+  {category:'Seguridad',desc:'Se ajustó el punto de observación para proteger al equipo de campo.'}
+];
+const CONSENTS = [
+  {id:'nna',label:'Consentimiento informado y autorizaciones de NNA'},
+  {id:'institucional',label:'Consentimiento institucional'},
+  {id:'asentimiento_12_18',label:'Asentimiento 12–18 años'},
+  {id:'autorizacion_cualitativa',label:'Autorización Técnica Cualitativa'},
+  {id:'asentimiento_7_11',label:'Asentimiento 7–11 años'}
+];
+const DEPT_COORDS = {
+  antioquia:[6.55,-75.55],bolivar:[9.35,-74.85],cordoba:[8.55,-75.70],cesar:[9.65,-73.55],la_guajira:[11.45,-72.75],magdalena:[10.65,-74.15],atlantico:[10.97,-74.80],boyaca:[5.65,-73.25],santander:[7.20,-73.05],casanare:[5.35,-72.40],norte_santander:[7.90,-72.55],caldas:[5.15,-75.45],meta:[3.95,-73.35],cundinamarca:[4.75,-74.15],risaralda:[4.85,-75.75],tolima:[4.15,-75.20],caqueta:[1.45,-75.65],putumayo:[0.55,-76.55],huila:[2.65,-75.35],narino:[1.20,-77.30],cauca:[2.45,-76.65],valle_cauca:[3.65,-76.55]
+};
+
+const MUNICIPALITY_COORDS = {
+  'antioquia|medellin':[6.2442,-75.5812],
+  'antioquia|bello':[6.3373,-75.5579],
+  'antioquia|rionegro':[6.1552,-75.3737],
+  'antioquia|remedios':[7.0284,-74.6938],
+  'antioquia|mutata':[7.2440,-76.4356],
+  'antioquia|san_luis':[6.0417,-74.9931],
+  'antioquia|giraldo':[6.6801,-75.9539],
+  'bolivar|cartagena_indias':[10.3910,-75.4794],
+  'cordoba|monteria':[8.7479,-75.8814],
+  'cesar|valledupar':[10.4631,-73.2532],
+  'cesar|aguachica':[8.3068,-73.6154],
+  'la_guajira|riohacha':[11.5444,-72.9072],
+  'la_guajira|maicao':[11.3778,-72.2389],
+  'magdalena|santa_marta':[11.2408,-74.1990],
+  'atlantico|barranquilla':[10.9685,-74.7813],
+  'boyaca|san_luis_gaceno':[4.8205,-73.1685],
+  'boyaca|labranzagrande':[5.5623,-72.5772],
+  'boyaca|santa_sofia':[5.7091,-73.6040],
+  'boyaca|mongua':[5.7508,-72.8037],
+  'boyaca|cuitiva':[5.5804,-72.9660],
+  'boyaca|susacon':[6.2296,-72.6906],
+  'boyaca|el_espino':[6.4828,-72.4973],
+  'boyaca|corrales':[5.8243,-72.8461],
+  'boyaca|rondon':[5.3569,-73.2094],
+  'boyaca|gameza':[5.8038,-72.8059],
+  'boyaca|guacamayas':[6.4590,-72.5006],
+  'boyaca|tutaza':[6.0324,-72.8567],
+  'boyaca|sativanorte':[6.1313,-72.7085],
+  'boyaca|arcabuco':[5.7546,-73.4367],
+  'boyaca|la_uvita':[6.3195,-72.5606],
+  'boyaca|chiquiza':[5.6048,-73.4854],
+  'santander|bucaramanga':[7.1193,-73.1227],
+  'santander|barrancabermeja':[7.0617,-73.8493],
+  'santander|san_andres_santander':[6.8110,-72.8490],
+  'santander|surata':[7.3660,-72.9830],
+  'santander|valle_san_jose':[6.4473,-73.1435],
+  'santander|encino':[6.1370,-73.0980],
+  'santander|concepcion':[6.7708,-72.6940],
+  'santander|santa_barbara':[6.9900,-72.9070],
+  'santander|gambita':[5.9457,-73.3444],
+  'casanare|yopal':[5.3378,-72.3959],
+  'norte_santander|san_jose_cucuta':[7.8939,-72.5078],
+  'caldas|marulanda':[5.2840,-75.2600],
+  'meta|villavicencio':[4.1420,-73.6266],
+  'meta|el_dorado':[3.7390,-73.8350],
+  'cundinamarca|soacha':[4.5794,-74.2168],
+  'cundinamarca|guatavita':[4.9366,-73.8331],
+  'cundinamarca|bituima':[4.8725,-74.5396],
+  'risaralda|pereira':[4.8087,-75.6906],
+  'risaralda|pueblo_rico':[5.2226,-76.0305],
+  'tolima|ibague':[4.4389,-75.2322],
+  'tolima|saldana':[3.9292,-75.0151],
+  'caqueta|albania':[1.3283,-75.8781],
+  'caqueta|morelia':[1.4875,-75.7257],
+  'putumayo|colon':[1.1920,-76.9740],
+  'huila|neiva':[2.9386,-75.2819],
+  'huila|tesalia':[2.4859,-75.7294],
+  'huila|altamira':[2.0637,-75.7870],
+  'narino|pasto':[1.2136,-77.2811],
+  'narino|tumaco':[1.7986,-78.8156],
+  'narino|iles':[0.9704,-77.5229],
+  'cauca|popayan':[2.4448,-76.6147],
+  'valle_cauca|cali':[3.4516,-76.5320],
+  'valle_cauca|buenaventura':[3.8801,-77.0312],
+  'valle_cauca|palmira':[3.5394,-76.3036]
+};
+const state = {view:'dashboard',department:'all',municipality:'all',instrument:'all',status:'all',period:'all',search:'',page:1,pageSize:22};
+let DATA = {institutions:[],sessions:[],upcoming:[],source:{mode:'demo',files:[],warning:''}};
+let SELECTED_FILES = [];
+let TERRITORY_MAP = null;
+let TERRITORY_LAYER = null;
+let TERRITORY_MAP_SCOPE = '';
+
+function hashString(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function addDays(date,days){const d=new Date(date);d.setDate(d.getDate()+days);return d}
+function isoDate(d){return d.toISOString().slice(0,10)}
+function fmtDate(value,opts={day:'2-digit',month:'short',year:'numeric'}){return new Intl.DateTimeFormat('es-CO',opts).format(new Date(value+'T12:00:00'))}
+function fmtNum(n){return new Intl.NumberFormat('es-CO').format(Math.round(n||0))}
+function pct(n){return Math.round(n*100)}
+function sum(arr,fn=x=>x){return arr.reduce((a,x)=>a+(fn(x)||0),0)}
+function unique(arr){return [...new Set(arr)]}
+function escapeHtml(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]))}
+
+function buildDemoData(){
+  const zoneBase={'Zona 1':.78,'Zona 2':.63,'Zona 3':.55,'Zona 4':.70,'Zona 5':.46};
+  const departmentIndexes={};
+  TERRITORIES.forEach((t,i)=>{departmentIndexes[t.departmentKey]=(departmentIndexes[t.departmentKey]||0)+1});
+  const deptSeen={};
+  DATA.institutions=TERRITORIES.map((t,i)=>{
+    const rng=mulberry32(hashString(t.municipalityKey+'PME2026'));
+    const area=rng()>.43?'Urbana':'Rural';
+    const areaName=area==='Urbana'?'Institución Educativa':'Institución Educativa Rural';
+    const targetSessions=area==='Urbana'?4:3;
+    const ratio=clamp(zoneBase[t.zone]+(rng()-.5)*.34,0,1.02);
+    const completedSessions=Math.min(targetSessions,Math.max(0,Math.round(targetSessions*ratio)));
+    const coords=coordForTerritory(t);
+    const targets={};const expectedActual={};
+    INSTRUMENTS.forEach((ins,ix)=>{
+      const target=area==='Urbana'?ins.baseUrban:ins.baseRural;targets[ins.id]=target;
+      let adj=ratio+(rng()-.5)*.22;
+      if(ins.id==='instrumento_gis')adj+=.07;
+      if(ins.id==='gf_comunitario')adj-=.08;
+      if(ins.mode==='Aplicación completa')expectedActual[ins.id]=adj>.48?1:0;
+      else expectedActual[ins.id]=Math.min(target,Math.max(0,Math.round(target*clamp(adj,0,1))));
+    });
+    return {id:'IE-'+String(i+1).padStart(3,'0'),index:i,zone:t.zone,departmentKey:t.departmentKey,department:t.department,municipalityKey:t.municipalityKey,municipality:t.municipality,institution:`${areaName} ${t.municipality}`,site:rng()>.72?`Sede ${['Central','Norte','La Esperanza','San José'][Math.floor(rng()*4)]}`:'Sede principal',dane:'1'+String(1000000000+i*731).padStart(10,'0'),area,targetSessions,completedSessions,targets,expectedActual,coords,sessions:[],upcoming:null};
+  });
+  const sessions=[];const upcoming=[];
+  DATA.institutions.forEach(ie=>{
+    const rng=mulberry32(hashString(ie.id+'SESSIONS'));
+    const buckets=Array.from({length:ie.completedSessions},()=>[]);
+    if(ie.completedSessions>0){
+      INSTRUMENTS.forEach((ins,ix)=>{
+        const actual=ie.expectedActual[ins.id];if(actual<=0)return;
+        if(ins.mode==='Aplicación completa'||ins.unit==='aplicaciones'){
+          buckets[Math.min(ie.completedSessions-1,Math.floor(rng()*ie.completedSessions))].push({instrumentId:ins.id,effective:ins.id==='instrumento_gis'?0:actual});
+        }else{
+          const chunks=Math.min(ie.completedSessions,Math.max(1,Math.ceil(actual/(ins.id==='enc_estudiantes'?24:12))));
+          let remaining=actual;
+          for(let c=0;c<chunks;c++){
+            const left=chunks-c;const val=c===chunks-1?remaining:Math.max(1,Math.round(remaining/left+(rng()-.5)*3));remaining-=val;
+            buckets[(ix+c)%ie.completedSessions].push({instrumentId:ins.id,effective:Math.max(0,val)});
+          }
+        }
+      });
+      buckets.forEach((apps,s)=>{
+        if(!apps.length)apps.push({instrumentId:'instrumento_gis',effective:0});
+        const daysBack=(ie.completedSessions-s)*8+(ie.index%7)+Math.floor(rng()*4);
+        const date=addDays(DEMO_DATE,-daysBack);
+        const hasNovelty=rng()<.27;const novelty=hasNovelty?NOVELTIES[Math.floor(rng()*NOVELTIES.length)]:null;
+        const priority=hasNovelty?(rng()<.08?'Crítica':rng()<.34?'Alta':rng()<.72?'Media':'Baja'):null;
+        const interrupted=hasNovelty&&rng()<.11;
+        const partial=!interrupted&&apps.some(a=>INSTRUMENTS.find(x=>x.id===a.instrumentId).mode==='Aplicación progresiva')&&rng()<.20;
+        const applications=apps.map(a=>{
+          const ins=INSTRUMENTS.find(x=>x.id===a.instrumentId);const eff=a.effective;
+          const conv=eff===0?0:Math.max(eff,Math.round(eff*(1.18+rng()*.25)));const att=eff===0?0:Math.max(eff,Math.round(conv*(.78+rng()*.18)));
+          return {...a,instrument:ins.label,short:ins.short,convoked:conv,attended:att,status:interrupted?'Interrumpido':partial&&rng()<.35?'Avance parcial':'Completado'};
+        });
+        const hasStudents=applications.some(a=>['enc_estudiantes','enc_acudientes'].includes(a.instrumentId));
+        const qualitative=applications.some(a=>['entrevista_actor','gf_comunidad_educativa','gf_comunitario'].includes(a.instrumentId));
+        const consentExpected={nna:hasStudents,institutional:true,asentimiento_12_18:hasStudents&&rng()>.35,autorizacion_cualitativa:qualitative,asentimiento_7_11:hasStudents&&rng()>.62};
+        const consentUploaded={};Object.keys(consentExpected).forEach(k=>consentUploaded[k]=!consentExpected[k]||rng()<(.86-(ie.zone==='Zona 5'?.08:0)));
+        const sendDelay=+(0.25+rng()*6.4).toFixed(1);
+        const supervision=rng()<.31;const role=supervision?(rng()<.55?'Observador metodológico':'Supervisor'):null;
+        const session={id:`PME-${ie.zone.slice(-1)}-${String(ie.index+1).padStart(3,'0')}-${s+1}`,date:isoDate(date),ieId:ie.id,zone:ie.zone,department:ie.department,municipality:ie.municipality,institution:ie.institution,site:ie.site,area:ie.area,modality:rng()<.93?'Presencial':rng()<.65?'Mixta':'Virtual',facilitator:FACILITATORS[(ie.index+s)%FACILITATORS.length],facilitatorRole:rng()<.55?'Facilitador de campo':'Apoyo técnico UTS',supervision,supervisionRole:role,applications,participants:sum(applications,a=>a.effective),convoked:sum(applications,a=>a.convoked),attended:sum(applications,a=>a.attended),hasNovelty,novelty,priority,affectsProgress:interrupted||(hasNovelty&&rng()<.36),noveltyDescription:novelty?novelty.desc:null,sessionStatus:interrupted?'Interrumpida':partial?'Parcial':'Completada',consentExpected,consentUploaded,sendDelay,qualityApproved:sendDelay<=4&&!interrupted&&Object.keys(consentExpected).every(k=>!consentExpected[k]||consentUploaded[k]),observations:partial?'La aplicación progresiva continuará en la siguiente sesión.':'Registro consolidado para fines demostrativos.'};
+        sessions.push(session);ie.sessions.push(session.id);
+      });
+    }
+    if(ie.completedSessions<ie.targetSessions){
+      const gapList=INSTRUMENTS.map(ins=>({id:ins.id,label:ins.short,gap:Math.max(0,ie.targets[ins.id]-(ie.expectedActual[ins.id]||0))})).filter(x=>x.gap>0).sort((a,b)=>b.gap-a.gap);
+      const u={id:'NEXT-'+ie.id,date:isoDate(addDays(DEMO_DATE,3+(ie.index*5)%27)),ieId:ie.id,zone:ie.zone,department:ie.department,municipality:ie.municipality,institution:ie.institution,planned:gapList.slice(0,3).map(x=>x.label)};
+      ie.upcoming=u.id;upcoming.push(u);
+    }
+  });
+  DATA.sessions=sessions.sort((a,b)=>b.date.localeCompare(a.date));
+  DATA.upcoming=upcoming.sort((a,b)=>a.date.localeCompare(b.date));
+  DATA.institutions.forEach(ie=>{
+    ie.actual={};INSTRUMENTS.forEach(ins=>ie.actual[ins.id]=0);
+    ie.sessions.map(id=>DATA.sessions.find(s=>s.id===id)).filter(Boolean).forEach(s=>s.applications.forEach(a=>{ie.actual[a.instrumentId]+=(INSTRUMENTS.find(x=>x.id===a.instrumentId).unit==='aplicaciones'?1:a.effective)}));
+    ie.actualSessions=ie.sessions.length;
+    ie.participants=sum(ie.sessions.map(id=>DATA.sessions.find(s=>s.id===id)).filter(Boolean),s=>s.participants);
+    ie.alerts=ie.sessions.map(id=>DATA.sessions.find(s=>s.id===id)).filter(s=>s&&s.hasNovelty);
+    ie.progress=weightedProgress(ie);
+    ie.status=statusForProgress(ie.progress);
+  });
+}
+function weightedProgress(ie,instrumentId=state.instrument){
+  if(instrumentId&&instrumentId!=='all')return clamp((ie.actual[instrumentId]||0)/(ie.targets[instrumentId]||1),0,1);
+  const target=sum(INSTRUMENTS,i=>ie.targets[i.id]);const actual=sum(INSTRUMENTS,i=>Math.min(ie.targets[i.id],ie.actual[i.id]||0));return target?actual/target:0;
+}
+function statusForProgress(p){if(p<=0)return'no_iniciado';if(p>=.95)return'finalizado';if(p>=.70)return'en_ruta';if(p>=.45)return'riesgo';return'critico'}
+function statusLabel(s){return({finalizado:'Finalizado',en_ruta:'En ruta',riesgo:'En riesgo',critico:'Crítico',no_iniciado:'No iniciado'})[s]||s}
+function statusColor(s){return({finalizado:'#1B9C6A',en_ruta:'#00A6B2',riesgo:'#E69B20',critico:'#D64D57',no_iniciado:'#8A9AA3'})[s]}
+function priorityColor(p){return p==='Crítica'?'#D64D57':p==='Alta'?'#E07035':p==='Media'?'#E69B20':'#2E7BC4'}
+
+function filteredInstitutions(){
+  return DATA.institutions.filter(ie=>{
+    const currentStatus=statusForProgress(weightedProgress(ie));
+    return(state.department==='all'||ie.departmentKey===state.department)&&(state.municipality==='all'||ie.municipalityKey===state.municipality)&&(state.status==='all'||currentStatus===state.status);
+  });
+}
+function filteredSessions(){
+  const ids=new Set(filteredInstitutions().map(x=>x.id));let list=DATA.sessions.filter(s=>ids.has(s.ieId));
+  if(state.instrument!=='all')list=list.filter(s=>s.applications.some(a=>a.instrumentId===state.instrument));
+  if(state.period!=='all'&&state.period!=='future'){const days=+state.period;const min=isoDate(addDays(DEMO_DATE,-days));list=list.filter(s=>s.date>=min&&s.date<=isoDate(DEMO_DATE))}
+  if(state.period==='future')list=[];
+  if(state.search){const q=state.search.toLowerCase();list=list.filter(s=>[s.id,s.institution,s.municipality,s.department,s.facilitator].join(' ').toLowerCase().includes(q))}
+  return list;
+}
+function filteredUpcoming(){const ids=new Set(filteredInstitutions().map(x=>x.id));let list=DATA.upcoming.filter(x=>ids.has(x.ieId));if(state.period!=='all'&&state.period!=='future'){const max=isoDate(addDays(DEMO_DATE,+Number(state.period)));list=list.filter(x=>x.date<=max)}return list}
+function aggregate(insts){
+  const sessions=DATA.sessions.filter(s=>insts.some(i=>i.id===s.ieId));
+  const targetSessions=sum(insts,i=>i.targetSessions);const actualSessions=sessions.length;
+  const targetBy={};const actualBy={};INSTRUMENTS.forEach(ins=>{targetBy[ins.id]=sum(insts,i=>i.targets[ins.id]);actualBy[ins.id]=sum(insts,i=>Math.min(i.targets[ins.id],i.actual[ins.id]||0))});
+  const targetMetric=state.instrument==='all'?sum(Object.values(targetBy)):targetBy[state.instrument]||0;
+  const actualMetric=state.instrument==='all'?sum(Object.values(actualBy)):actualBy[state.instrument]||0;
+  const consentExpected=sum(sessions,s=>Object.values(s.consentExpected).filter(Boolean).length);const consentUploaded=sum(sessions,s=>Object.keys(s.consentExpected).filter(k=>s.consentExpected[k]&&s.consentUploaded[k]).length);
+  return {sessions,targetSessions,actualSessions,targetBy,actualBy,targetMetric,actualMetric,progress:targetMetric?actualMetric/targetMetric:0,participants:sum(sessions,s=>s.participants),convoked:sum(sessions,s=>s.convoked),attended:sum(sessions,s=>s.attended),alerts:sessions.filter(s=>s.hasNovelty),criticalAlerts:sessions.filter(s=>s.hasNovelty&&['Crítica','Alta'].includes(s.priority)),qualityApproved:sessions.filter(s=>s.qualityApproved).length,consentExpected,consentUploaded,supervised:sessions.filter(s=>s.supervision).length};
+}
+
+function setupFilters(){
+  refreshInstrumentOptions();refreshDepartmentOptions();refreshMunicipalityOptions();
+  ['departmentFilter','municipalityFilter','instrumentFilter','statusFilter','periodFilter'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{const key=id.replace('Filter','');state[key]=e.target.value;if(id==='departmentFilter'){state.municipality='all';refreshMunicipalityOptions()}state.page=1;saveState();renderAll()}));
+  document.getElementById('resetFilters').addEventListener('click',resetFilters);
+  document.getElementById('sessionSearch').addEventListener('input',e=>{state.search=e.target.value;state.page=1;renderSessions()});
+}
+function fillSelect(id,options,allLabel){const el=document.getElementById(id);const current=el.value;el.innerHTML=`<option value="all">${allLabel}</option>`+options.map(([v,l])=>`<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join('');el.value=options.some(x=>x[0]===current)?current:'all'}
+function refreshDepartmentOptions(){const deps=unique(TERRITORIES.map(x=>x.departmentKey)).map(k=>[k,TERRITORIES.find(x=>x.departmentKey===k).department]).sort((a,b)=>a[1].localeCompare(b[1],'es'));fillSelect('departmentFilter',deps,'Todos');document.getElementById('departmentFilter').value=state.department}
+function refreshMunicipalityOptions(){const ms=TERRITORIES.filter(x=>state.department==='all'||x.departmentKey===state.department).map(x=>[x.municipalityKey,x.municipality]).sort((a,b)=>a[1].localeCompare(b[1],'es'));fillSelect('municipalityFilter',ms,'Todos');document.getElementById('municipalityFilter').value=state.municipality}
+function resetFilters(){TERRITORY_MAP_SCOPE='';Object.assign(state,{department:'all',municipality:'all',instrument:'all',status:'all',period:'all',search:'',page:1});['departmentFilter','municipalityFilter','instrumentFilter','statusFilter','periodFilter'].forEach(id=>document.getElementById(id).value='all');document.getElementById('sessionSearch').value='';refreshDepartmentOptions();refreshMunicipalityOptions();saveState();renderAll();showToast('Filtros restablecidos')}
+function saveState(){localStorage.setItem('pmeDemoState',JSON.stringify({...state,search:''}))}
+function loadState(){try{const saved=JSON.parse(localStorage.getItem('pmeDemoState')||'{}');Object.assign(state,saved);state.search=''}catch(e){}}
+
+function renderAll(){
+  const insts=filteredInstitutions();renderKpis(insts);renderDashboard(insts);renderTerritories(insts);renderInstruments(insts);renderSessions();renderQuality(insts);updateScopeChip(insts);
+}
+function updateScopeChip(insts){let label='Cobertura nacional';if(state.municipality!=='all')label=insts[0]?.municipality||'Sin resultados';else if(state.department!=='all')label=insts[0]?.department||'Sin resultados';document.getElementById('scopeChip').textContent=label}
+function renderKpis(insts){
+  const a=aggregate(insts);const active=insts.filter(i=>i.actualSessions>0).length;const upcoming=filteredUpcoming().length;const values=[
+    {icon:'%',value:pct(a.progress)+'%',label:'Avance ponderado',delta:'Meta demo',accent:'#00A6B2',soft:'#E6F6F7'},
+    {icon:'IE',value:`${active}/${insts.length}`,label:'Instituciones con actividad',delta:pct(active/(insts.length||1))+'%',accent:'#2E7BC4',soft:'#EAF2FA'},
+    {icon:'S',value:fmtNum(a.actualSessions),label:'Sesiones registradas',delta:`Meta ${fmtNum(a.targetSessions)}`,accent:'#5367C8',soft:'#EEF0FC'},
+    {icon:'P',value:fmtNum(a.participants),label:'Participantes efectivos',delta:pct(a.attended/(a.convoked||1))+'% asistencia',accent:'#1B9C6A',soft:'#EAF7F1'},
+    {icon:'!',value:fmtNum(a.criticalAlerts.length),label:'Alertas altas o críticas',delta:`${fmtNum(a.alerts.length)} total`,accent:'#D64D57',soft:'#FDECEF'},
+    {icon:'→',value:fmtNum(upcoming),label:'Próximas sesiones',delta:'30 días',accent:'#E69B20',soft:'#FFF5E4'}
+  ];
+  document.getElementById('kpiGrid').innerHTML=values.map(k=>`<article class="kpi" style="--accent:${k.accent};--accent-soft:${k.soft}"><div class="kpi-top"><div class="kpi-icon">${k.icon}</div><div class="kpi-delta">${k.delta}</div></div><div class="kpi-value">${k.value}</div><div class="kpi-label">${k.label}</div></article>`).join('');
+}
+function renderDashboard(insts){
+  const a=aggregate(insts);const p=pct(a.progress);document.getElementById('overallRing').style.setProperty('--p',p);document.getElementById('overallValue').textContent=p+'%';
+  const sessionP=a.targetSessions?a.actualSessions/a.targetSessions:0;const consentP=a.consentExpected?a.consentUploaded/a.consentExpected:0;const qualityP=a.sessions.length?a.qualityApproved/a.sessions.length:0;
+  document.getElementById('overallMetrics').innerHTML=metricHtml('Sesiones',sessionP,`${a.actualSessions}/${a.targetSessions}`)+metricHtml('Instrumentos',a.progress,`${fmtNum(a.actualMetric)}/${fmtNum(a.targetMetric)}`)+metricHtml('Soportes',consentP,pct(consentP)+'%')+metricHtml('Calidad',qualityP,pct(qualityP)+'%');
+  const departments=unique(insts.map(x=>x.department)).sort((a,b)=>a.localeCompare(b,'es'));
+  document.getElementById('zoneList').innerHTML=departments.length?departments.map(dep=>{const di=insts.filter(x=>x.department===dep),da=aggregate(di),dp=pct(da.progress),st=statusForProgress(da.progress);return`<div class="zone-item" onclick="setDepartmentFromName('${escapeHtml(dep)}')" style="cursor:pointer"><div><div class="zone-name"><span class="zone-dot" style="background:${statusColor(st)}"></span>${escapeHtml(dep)}</div><div class="zone-meta">${unique(di.map(x=>x.municipality)).length} municipios · ${da.actualSessions} sesiones</div></div><div class="progress"><span style="width:${dp}%;background:${statusColor(st)}"></span></div><div class="metric-value">${dp}%</div></div>`}).join(''):`<div class="empty">No hay departamentos en el filtro actual.</div>`;
+  drawTrend(insts);drawStatus(insts);renderAlerts(insts);renderUpcoming(insts);
+}
+function metricHtml(name,value,label){return`<div class="metric-row"><div class="metric-name">${name}</div><div class="progress"><span style="width:${pct(clamp(value,0,1))}%"></span></div><div class="metric-value">${label}</div></div>`}
+function renderAlerts(insts){const ids=new Set(insts.map(i=>i.id));let alerts=DATA.sessions.filter(s=>ids.has(s.ieId)&&s.hasNovelty).sort((a,b)=>{const rank={Crítica:4,Alta:3,Media:2,Baja:1};return(rank[b.priority]-rank[a.priority])||b.date.localeCompare(a.date)}).slice(0,9);document.getElementById('alertCountChip').textContent=`${alerts.length} visibles`;document.getElementById('alertList').innerHTML=alerts.length?alerts.map(s=>`<div class="alert-item" onclick="openSession('${s.id}')"><span class="alert-level" style="background:${priorityColor(s.priority)}"></span><div class="alert-main"><strong>${s.priority} · ${s.novelty.category}</strong><p>${escapeHtml(s.municipality)} · ${escapeHtml(s.noveltyDescription)}</p></div><span class="small-date">${fmtDate(s.date,{day:'2-digit',month:'short'})}</span></div>`).join(''):`<div class="empty">No hay alertas para el filtro seleccionado.</div>`}
+function renderUpcoming(insts){const ids=new Set(insts.map(i=>i.id));const up=DATA.upcoming.filter(x=>ids.has(x.ieId)).slice(0,9);document.getElementById('upcomingCountChip').textContent=`${up.length} visibles`;document.getElementById('upcomingList').innerHTML=up.length?up.map(u=>`<div class="upcoming-item" onclick="openInstitution('${u.ieId}')"><div class="nav-icon" style="background:#e8f6f7;color:#087c85">${new Date(u.date+'T12:00:00').getDate()}</div><div class="upcoming-main"><strong>${escapeHtml(u.municipality)} · ${escapeHtml(u.institution)}</strong><p>${escapeHtml(u.planned.join(' · ')||'Por definir')}</p></div><span class="small-date">${fmtDate(u.date,{day:'2-digit',month:'short'})}</span></div>`).join(''):`<div class="empty">No hay próximas sesiones para el filtro seleccionado.</div>`}
+
+function prepareCanvas(id){const c=document.getElementById(id);if(!c)return null;const rect=c.getBoundingClientRect();const dpr=window.devicePixelRatio||1;c.width=Math.max(300,rect.width)*dpr;c.height=Math.max(220,rect.height)*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,rect.width,rect.height);return{c,ctx,w:rect.width,h:rect.height}}
+function drawTrend(insts){const ids=new Set(insts.map(i=>i.id));const weeks=[];for(let i=9;i>=0;i--){const end=addDays(DEMO_DATE,-i*7);const start=addDays(end,-6);weeks.push({label:new Intl.DateTimeFormat('es-CO',{day:'2-digit',month:'short'}).format(end),start:isoDate(start),end:isoDate(end)})}const vals=weeks.map(w=>DATA.sessions.filter(s=>ids.has(s.ieId)&&s.date>=w.start&&s.date<=w.end).length);drawLineChart('trendCanvas',weeks.map(x=>x.label),vals,'#00A6B2')}
+function drawStatus(insts){const statuses=['finalizado','en_ruta','riesgo','critico','no_iniciado'];const vals=statuses.map(s=>insts.filter(i=>statusForProgress(weightedProgress(i))===s).length);drawDonutChart('statusCanvas',vals,statuses.map(statusLabel),statuses.map(statusColor))}
+function drawLineChart(id,labels,values,color){const p=prepareCanvas(id);if(!p)return;const{ctx,w,h}=p;const pad={l:36,r:18,t:16,b:34};const cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;const max=Math.max(4,...values)*1.15;ctx.strokeStyle='#dfe8eb';ctx.lineWidth=1;ctx.font='10px Segoe UI';ctx.fillStyle='#72838d';ctx.textAlign='right';for(let i=0;i<=4;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(Math.round(max*(1-i/4)),pad.l-7,y+3)}const pts=values.map((v,i)=>({x:pad.l+(labels.length===1?cw/2:cw*i/(labels.length-1)),y:pad.t+ch-(v/max)*ch}));const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,'rgba(0,166,178,.28)');grad.addColorStop(1,'rgba(0,166,178,0)');ctx.beginPath();ctx.moveTo(pts[0].x,h-pad.b);pts.forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.lineTo(pts[pts.length-1].x,h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.strokeStyle=color;ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();pts.forEach(pt=>{ctx.beginPath();ctx.arc(pt.x,pt.y,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke()});ctx.fillStyle='#72838d';ctx.font='9px Segoe UI';ctx.textAlign='center';labels.forEach((l,i)=>ctx.fillText(l,pts[i].x,h-10))}
+function drawDonutChart(id,values,labels,colors){const p=prepareCanvas(id);if(!p)return;const{ctx,w,h}=p;const total=sum(values)||1;const cx=Math.min(w*.38,145),cy=h/2,r=Math.min(86,h*.32),inner=r*.58;let start=-Math.PI/2;values.forEach((v,i)=>{const a=v/total*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,start,start+a);ctx.arc(cx,cy,inner,start+a,start,true);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();start+=a});ctx.fillStyle='#052B46';ctx.font='900 25px Segoe UI';ctx.textAlign='center';ctx.fillText(fmtNum(sum(values)),cx,cy+2);ctx.fillStyle='#687B88';ctx.font='10px Segoe UI';ctx.fillText('instituciones',cx,cy+18);const lx=Math.min(w*.62,cx+r+35);labels.forEach((l,i)=>{const y=cy-(labels.length*18)/2+i*20;ctx.fillStyle=colors[i];ctx.fillRect(lx,y-7,9,9);ctx.fillStyle='#3c5260';ctx.font='11px Segoe UI';ctx.textAlign='left';ctx.fillText(`${l}: ${values[i]}`,lx+15,y)})}
+function drawHorizontalBars(id,items){const p=prepareCanvas(id);if(!p)return;const{ctx,w,h}=p;const pad={l:115,r:25,t:20,b:20};const barH=Math.min(28,(h-pad.t-pad.b)/items.length*.55);const gap=(h-pad.t-pad.b)/items.length;items.forEach((it,i)=>{const y=pad.t+i*gap+gap/2;ctx.fillStyle='#e7eef1';roundRect(ctx,pad.l,y-barH/2,w-pad.l-pad.r,barH,barH/2);ctx.fill();ctx.fillStyle=it.color||'#00A6B2';roundRect(ctx,pad.l,y-barH/2,(w-pad.l-pad.r)*clamp(it.value,0,1),barH,barH/2);ctx.fill();ctx.fillStyle='#3c5260';ctx.font='11px Segoe UI';ctx.textAlign='right';ctx.fillText(it.label,pad.l-8,y+4);ctx.fillStyle='#052B46';ctx.font='800 11px Segoe UI';ctx.textAlign='left';ctx.fillText(pct(it.value)+'%',Math.min(w-pad.r-28,pad.l+(w-pad.l-pad.r)*clamp(it.value,0,1)+6),y+4)})}
+function roundRect(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+function renderTerritories(insts){
+  renderMap(insts);const a=aggregate(insts);const depNames=unique(insts.map(i=>i.department)).sort((a,b)=>a.localeCompare(b,'es'));const municipalities=unique(insts.map(i=>i.departmentKey+'|'+i.municipalityKey));
+  document.getElementById('territorySummary').innerHTML=`<div class="mini-stat"><strong>${depNames.length}</strong><span>Departamentos</span></div><div class="mini-stat"><strong>${municipalities.length}</strong><span>Municipios</span></div><div class="mini-stat"><strong>${insts.filter(i=>i.actualSessions>0).length}/${insts.length}</strong><span>IE con actividad</span></div><div class="mini-stat"><strong>${a.actualSessions}</strong><span>Sesiones</span></div>`;
+  document.getElementById('mapMunicipalityChip').textContent=`${municipalities.length} municipios`;
+  document.getElementById('territoryList').innerHTML=depNames.length?depNames.map(dep=>{
+    const depInsts=insts.filter(i=>i.department===dep),depAgg=aggregate(depInsts),depP=depAgg.progress,depSt=statusForProgress(depP);
+    const municipalityNames=unique(depInsts.map(i=>i.municipality)).sort((a,b)=>a.localeCompare(b,'es'));
+    return`<div class="department-block"><div class="department-head" onclick="setDepartmentFromName('${escapeHtml(dep)}')"><div><div class="department-title">${escapeHtml(dep)}</div><div class="department-meta">${municipalityNames.length} municipios · ${depAgg.actualSessions} sesiones · ${depAgg.alerts.length} alertas</div></div><div style="text-align:right"><span class="status ${depSt}">${statusLabel(depSt)}</span><div class="td-sub">${pct(depP)}%</div></div></div><div class="municipality-list">${municipalityNames.map(mun=>{const list=depInsts.filter(i=>i.municipality===mun),ma=aggregate(list),mp=ma.progress,mst=statusForProgress(mp),active=list.filter(i=>i.actualSessions>0).length;return`<div class="municipality-row" onclick="setMunicipalityFromNames('${escapeHtml(dep)}','${escapeHtml(mun)}')"><div><div class="municipality-name">${escapeHtml(mun)}</div><div class="municipality-meta">${active}/${list.length} IE con actividad · ${ma.actualSessions} sesiones · ${fmtNum(ma.participants)} participantes</div></div><div class="progress"><span style="width:${pct(mp)}%;background:${statusColor(mst)}"></span></div><div style="text-align:right"><span class="status ${mst}">${statusLabel(mst)}</span><div class="td-sub">${pct(mp)}%</div></div></div>`}).join('')}</div></div>`
+  }).join(''):`<div class="empty">No hay cobertura dentro del filtro.</div>`;
+  const rows=[];depNames.forEach(dep=>{const depInsts=insts.filter(i=>i.department===dep);unique(depInsts.map(i=>i.municipality)).sort((a,b)=>a.localeCompare(b,'es')).forEach(mun=>{const list=depInsts.filter(i=>i.municipality===mun),ma=aggregate(list),st=statusForProgress(ma.progress),appCount=sum(ma.sessions,s=>s.applications.length);rows.push(`<tr onclick="setMunicipalityFromNames('${escapeHtml(dep)}','${escapeHtml(mun)}')"><td><div class="td-main">${escapeHtml(dep)}</div></td><td><div class="td-main">${escapeHtml(mun)}</div></td><td>${list.filter(i=>i.actualSessions>0).length}/${list.length}</td><td>${ma.actualSessions}</td><td>${appCount}</td><td>${fmtNum(ma.participants)}</td><td>${ma.alerts.length}</td><td><span class="status ${st}">${statusLabel(st)}</span><div class="td-sub">${pct(ma.progress)}%</div></td></tr>`)});});document.getElementById('departmentTable').innerHTML=rows.join('');
+}
+function metricHtmlInline(p){return`<div style="min-width:115px"><div class="progress"><span style="width:${pct(p)}%;background:${statusColor(statusForProgress(p))}"></span></div><div class="td-sub">${pct(p)}%</div></div>`}
+function setDepartmentFromName(name){const t=TERRITORIES.find(x=>x.department===name);if(!t)return;state.department=t.departmentKey;state.municipality='all';refreshDepartmentOptions();document.getElementById('departmentFilter').value=state.department;refreshMunicipalityOptions();renderAll();showToast(`Filtro aplicado: ${name}`)}
+function setMunicipalityFromNames(department,municipality){const t=TERRITORIES.find(x=>x.department===department&&x.municipality===municipality);if(!t)return;state.department=t.departmentKey;state.municipality=t.municipalityKey;refreshDepartmentOptions();document.getElementById('departmentFilter').value=state.department;refreshMunicipalityOptions();document.getElementById('municipalityFilter').value=state.municipality;renderAll();showToast(`Filtro aplicado: ${municipality}, ${department}`)}
+function progressBand(p){
+  if(p<=0)return{color:'#8A9AA3',label:'0% · No iniciado'};
+  if(p<.25)return{color:'#D64D57',label:'1%–24%'};
+  if(p<.50)return{color:'#E69B20',label:'25%–49%'};
+  if(p<.75)return{color:'#A8C936',label:'50%–74%'};
+  if(p<1)return{color:'#00A6B2',label:'75%–99%'};
+  return{color:'#1B9C6A',label:'100% · Completado'};
+}
+function renderMap(insts){
+  const container=document.getElementById('mapContainer');
+  if(!container)return;
+  if(typeof L==='undefined'){
+    container.innerHTML='<div class="map-fallback"><div><strong>No fue posible cargar el mapa interactivo.</strong><br>Revise la conexión a internet para cargar Leaflet y las teselas de OpenStreetMap.</div></div>';
+    return;
+  }
+  if(!TERRITORY_MAP){
+    container.innerHTML='';
+    TERRITORY_MAP=L.map(container,{zoomControl:true,scrollWheelZoom:true,minZoom:4,maxZoom:17}).setView([4.55,-74.3],6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,
+      attribution:'&copy; OpenStreetMap contributors'
+    }).addTo(TERRITORY_MAP);
+    L.control.scale({imperial:false,position:'bottomright'}).addTo(TERRITORY_MAP);
+    TERRITORY_LAYER=L.layerGroup().addTo(TERRITORY_MAP);
+  }
+  TERRITORY_LAYER.clearLayers();
+  const grouped=new Map();
+  insts.forEach(ie=>{
+    const key=ie.departmentKey+'|'+ie.municipalityKey;
+    if(!grouped.has(key))grouped.set(key,[]);
+    grouped.get(key).push(ie);
+  });
+  const bounds=[];
+  grouped.forEach(list=>{
+    const first=list[0];
+    const municipal=aggregate(list);
+    const p=clamp(municipal.progress,0,1);
+    const band=progressBand(p);
+    const coords=MUNICIPALITY_COORDS[first.departmentKey+'|'+first.municipalityKey]||first.coords||coordForTerritory(first);
+    const active=list.filter(i=>i.actualSessions>0).length;
+    const radius=9+Math.min(5,Math.max(0,list.length-1)*1.3);
+    const circle=L.circleMarker(coords,{
+      radius,
+      color:'#FFFFFF',
+      weight:2.5,
+      fillColor:band.color,
+      fillOpacity:.9,
+      opacity:1,
+      bubblingMouseEvents:false
+    });
+    circle.bindTooltip(`<strong>${escapeHtml(first.municipality)}</strong><br>${escapeHtml(first.department)} · ${pct(p)}%`,{direction:'top',offset:[0,-6],opacity:.96});
+    circle.bindPopup(`<div class="map-popup-title">${escapeHtml(first.municipality)}</div><div class="map-popup-sub">${escapeHtml(first.department)} · ${band.label}</div><div class="map-popup-grid"><span>Avance ponderado</span><strong>${pct(p)}%</strong><span>Instituciones</span><strong>${list.length}</strong><span>IE con actividad</span><strong>${active}</strong><span>Sesiones</span><strong>${municipal.actualSessions}</strong><span>Alertas</span><strong>${municipal.alerts.length}</strong></div><div class="map-popup-action">Clic para filtrar el tablero</div>`);
+    circle.on('click',()=>setTimeout(()=>setMunicipalityFromNames(first.department,first.municipality),180));
+    circle.addTo(TERRITORY_LAYER);
+    bounds.push(coords);
+  });
+  setTimeout(()=>{
+    TERRITORY_MAP.invalidateSize();
+    const scope=[state.department,state.municipality,state.instrument,state.status,grouped.size].join('|');
+    if(bounds.length&&scope!==TERRITORY_MAP_SCOPE){
+      TERRITORY_MAP_SCOPE=scope;
+      const maxZoom=state.municipality!=='all'?12:state.department!=='all'?9:7;
+      TERRITORY_MAP.fitBounds(bounds,{padding:[28,28],maxZoom,animate:false});
+    }else if(!bounds.length){
+      TERRITORY_MAP.setView([4.55,-74.3],6,{animate:false});
+    }
+  },40);
+}
+
+function renderInstruments(insts){const a=aggregate(insts);document.getElementById('instrumentGrid').innerHTML=INSTRUMENTS.map(ins=>{const target=a.targetBy[ins.id],actual=a.actualBy[ins.id],p=target?actual/target:0;return`<article class="instrument-card"><div class="instrument-icon">${ins.icon}</div><div class="instrument-name">${ins.label}</div><div class="instrument-numbers"><strong>${pct(p)}%</strong><span>${fmtNum(actual)} / ${fmtNum(target)}</span></div><div class="progress"><span style="width:${pct(p)}%;background:${statusColor(statusForProgress(p))}"></span></div><div class="td-sub" style="margin-top:7px">${ins.unit}</div></article>`}).join('');
+  document.getElementById('instrumentProgressList').innerHTML=INSTRUMENTS.map(ins=>{const t=a.targetBy[ins.id],v=a.actualBy[ins.id],p=t?v/t:0;return`<div class="metric-row" style="grid-template-columns:165px 1fr 62px"><div class="metric-name" title="${ins.label}">${ins.short}</div><div class="progress"><span style="width:${pct(p)}%;background:${statusColor(statusForProgress(p))}"></span></div><div class="metric-value">${pct(p)}%</div></div>`}).join('');
+  document.getElementById('instrumentTable').innerHTML=INSTRUMENTS.map(ins=>{const t=a.targetBy[ins.id],v=a.actualBy[ins.id],p=t?v/t:0,ies=insts.filter(i=>(i.actual[ins.id]||0)>0).length;return`<tr><td><div class="td-main">${ins.label}</div></td><td>${ins.mode}</td><td>${ins.unit}</td><td>${fmtNum(t)}</td><td>${fmtNum(v)}</td><td>${fmtNum(Math.max(0,t-v))}</td><td>${metricHtmlInline(p)}</td><td>${ies}/${insts.length}</td></tr>`}).join('');
+  drawFunnel(a);
+}
+function drawFunnel(a){const items=[{label:'Convocados',value:a.convoked,color:'#2E7BC4'},{label:'Asistentes',value:a.attended,color:'#00A6B2'},{label:'Efectivos',value:a.participants,color:'#1B9C6A'}];const p=prepareCanvas('funnelCanvas');if(!p)return;const{ctx,w,h}=p;const max=Math.max(...items.map(x=>x.value),1);const center=w/2;items.forEach((it,i)=>{const width=(w*.75)*(it.value/max);const y=35+i*70;const x=center-width/2;ctx.fillStyle='#e7eef1';roundRect(ctx,w*.12,y,w*.76,44,12);ctx.fill();ctx.fillStyle=it.color;roundRect(ctx,x,y,width,44,12);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 12px Segoe UI';ctx.textAlign='center';ctx.fillText(`${it.label}: ${fmtNum(it.value)}`,center,y+27)});ctx.fillStyle='#687B88';ctx.font='10px Segoe UI';ctx.textAlign='center';ctx.fillText(`Tasa efectiva: ${pct(a.participants/(a.convoked||1))}%`,center,h-12)}
+
+function renderSessions(){const list=filteredSessions();const totalPages=Math.max(1,Math.ceil(list.length/state.pageSize));state.page=Math.min(state.page,totalPages);const pageRows=list.slice((state.page-1)*state.pageSize,state.page*state.pageSize);document.getElementById('sessionTableCount').textContent=`${fmtNum(list.length)} sesiones dentro del filtro`;document.getElementById('sessionTable').innerHTML=pageRows.length?pageRows.map(s=>{const appNames=s.applications.map(a=>a.short).join(', ')||'Sin detalle relacionado';const q=s.qualityApproved?'<span class="status finalizado">Aprobado</span>':'<span class="status critico">Revisar</span>';return`<tr onclick="openSession('${s.id}')"><td><div class="td-main">${s.id}</div><div class="td-sub">${fmtDate(s.date)}</div></td><td><div class="td-main">${escapeHtml(s.municipality)}</div><div class="td-sub">${escapeHtml(s.department)}</div></td><td><div class="td-main">${escapeHtml(s.institution)}</div><div class="td-sub">${escapeHtml(s.site)}</div></td><td><div class="td-main">${escapeHtml(s.facilitator)}</div><div class="td-sub">${escapeHtml(s.facilitatorRole)}</div></td><td title="${escapeHtml(appNames)}">${escapeHtml(appNames.length>70?appNames.slice(0,67)+'…':appNames)}</td><td><strong>${fmtNum(s.participants)}</strong><div class="td-sub">${fmtNum(s.attended)} asistentes</div></td><td>${s.supervision?`Sí · ${escapeHtml(s.supervisionRole)}`:'No'}</td><td>${s.hasNovelty?`<span class="status ${s.priority==='Crítica'?'critico':s.priority==='Alta'?'riesgo':'en_ruta'}">${s.priority}</span><div class="td-sub">${escapeHtml(s.novelty?.category||'Novedad')}</div>`:'Sin novedad'}</td><td>${q}<div class="td-sub">Envío ${s.sendDelay} h</div></td></tr>`}).join(''):`<tr><td colspan="9"><div class="empty">No se encontraron sesiones.</div></td></tr>`;document.getElementById('pageInfo').textContent=`Página ${state.page} de ${totalPages} · ${fmtNum(list.length)} registros`;document.getElementById('prevPage').disabled=state.page<=1;document.getElementById('nextPage').disabled=state.page>=totalPages}
+function renderQuality(insts){const a=aggregate(insts);const qRate=a.sessions.length?a.qualityApproved/a.sessions.length:0,sendRate=a.sessions.length?a.sessions.filter(s=>s.sendDelay<=4).length/a.sessions.length:0,consentRate=a.consentExpected?a.consentUploaded/a.consentExpected:0,supervisionRate=a.sessions.length?a.supervised/a.sessions.length:0;const cards=[['Registros aprobados',pct(qRate)+'%',`${a.qualityApproved}/${a.sessions.length} sesiones`],['Envío ≤ 4 horas',pct(sendRate)+'%',`${a.sessions.filter(s=>s.sendDelay>4).length} fuera del estándar`],['Soportes completos',pct(consentRate)+'%',`${a.consentUploaded}/${a.consentExpected} archivos esperados`],['Acompañamiento ANSV',pct(supervisionRate)+'%',`${a.supervised} sesiones acompañadas`]];document.getElementById('qualityGrid').innerHTML=cards.map(c=>`<div class="quality-card"><div class="quality-title">${c[0]}</div><div class="quality-value">${c[1]}</div><div class="quality-note">${c[2]}</div></div>`).join('');
+  document.getElementById('consentList').innerHTML=CONSENTS.map(c=>{const expected=a.sessions.filter(s=>s.consentExpected[c.id]).length,uploaded=a.sessions.filter(s=>s.consentExpected[c.id]&&s.consentUploaded[c.id]).length,p=expected?uploaded/expected:1;return`<div class="consent-row"><div class="consent-name">${c.label}<div class="td-sub">${uploaded}/${expected} sesiones</div></div><div class="progress"><span style="width:${pct(p)}%;background:${statusColor(statusForProgress(p))}"></span></div><div class="metric-value">${pct(p)}%</div></div>`}).join('');
+  drawSupervision(a);const alerts=a.alerts.sort((x,y)=>{const r={Crítica:4,Alta:3,Media:2,Baja:1};return(r[y.priority]-r[x.priority])||y.date.localeCompare(x.date)});document.getElementById('qualityAlertTable').innerHTML=alerts.length?alerts.map(s=>`<tr onclick="openSession('${s.id}')"><td><span class="status ${s.priority==='Crítica'?'critico':s.priority==='Alta'?'riesgo':'en_ruta'}">${s.priority}</span></td><td>${fmtDate(s.date)}</td><td><div class="td-main">${s.municipality}</div><div class="td-sub">${s.department}</div></td><td>${s.institution}</td><td>${s.novelty.category}</td><td>${s.noveltyDescription}</td><td>${s.affectsProgress?'Sí':'No'}</td><td>${suggestedOwner(s.novelty.category)}</td></tr>`).join(''):`<tr><td colspan="8"><div class="empty">Sin novedades para el filtro actual.</div></td></tr>`}
+function drawSupervision(a){const yes=a.supervised,no=Math.max(0,a.sessions.length-yes);drawDonutChart('supervisionCanvas',[yes,no],['Con acompañamiento','Sin acompañamiento'],['#00A6B2','#D8E4E9'])}
+function suggestedOwner(category){if(category.includes('Metodológica'))return'Coordinación metodológica';if(category.includes('Técnica'))return'Soporte técnico';if(category.includes('Seguridad'))return'Coordinación de campo / SST';if(category.includes('Acceso'))return'Gestión institucional';return'Coordinación logística'}
+
+function openInstitution(id){const ie=DATA.institutions.find(x=>x.id===id);if(!ie)return;const p=weightedProgress(ie),st=statusForProgress(p),sessions=ie.sessions.map(x=>DATA.sessions.find(s=>s.id===x)).filter(Boolean);document.getElementById('modalTitle').textContent=ie.institution;document.getElementById('modalSub').textContent=`${ie.site} · ${ie.municipality}, ${ie.department}`;document.getElementById('modalBody').innerHTML=`${ie.isPlaceholder?'<div class="source-warning">Este municipio todavía no tiene una sesión cargada en la base seleccionada. Se mantiene visible para controlar la cobertura de todos los municipios priorizados.</div>':''}<div class="modal-kpis"><div class="mini-stat"><strong>${pct(p)}%</strong><span>Avance</span></div><div class="mini-stat"><strong>${ie.actualSessions}/${ie.targetSessions}</strong><span>Sesiones</span></div><div class="mini-stat"><strong>${fmtNum(ie.participants)}</strong><span>Participantes</span></div><div class="mini-stat"><strong>${ie.alerts.length}</strong><span>Novedades</span></div></div><div class="detail-grid"><div class="detail-section"><h4>Identificación</h4><div class="detail-list"><div class="detail-line"><span>Código interno</span><strong>${ie.id}</strong></div><div class="detail-line"><span>Código DANE</span><strong>${ie.dane||'Pendiente'}</strong></div><div class="detail-line"><span>Área</span><strong>${ie.area}</strong></div><div class="detail-line"><span>Estado</span><span class="status ${st}">${statusLabel(st)}</span></div><div class="detail-line"><span>Próxima sesión</span><strong>${ie.upcoming?fmtDate(DATA.upcoming.find(x=>x.id===ie.upcoming)?.date):'No programada'}</strong></div></div></div><div class="detail-section"><h4>Avance por instrumento</h4>${INSTRUMENTS.map(ins=>{const t=ie.targets[ins.id]||0,v=ie.actual[ins.id]||0,ip=t?v/t:0;return`<div class="metric-row" style="grid-template-columns:135px 1fr 46px"><div class="metric-name">${ins.short}</div><div class="progress"><span style="width:${pct(ip)}%;background:${statusColor(statusForProgress(ip))}"></span></div><div class="metric-value">${v}/${t}</div></div>`}).join('')}</div></div><div class="detail-section" style="margin-top:14px"><h4>Sesiones registradas</h4>${sessions.length?sessions.map(s=>`<div class="territory-row" onclick="openSession('${s.id}')"><div><strong>${s.id} · ${fmtDate(s.date)}</strong><small>${s.applications.map(a=>a.short).join(' · ')||'Sin detalle relacionado'}</small></div><span class="status ${s.qualityApproved?'finalizado':'riesgo'}">${s.qualityApproved?'Aprobada':'Revisar'}</span></div>`).join(''):'<div class="empty">La institución todavía no tiene sesiones registradas.</div>'}</div>`;openModal('detailModal')}
+function openSession(id){const s=DATA.sessions.find(x=>x.id===id);if(!s)return;document.getElementById('modalTitle').textContent=s.id;document.getElementById('modalSub').textContent=`${fmtDate(s.date)} · ${s.institution} · ${s.municipality}`;const expected=Object.keys(s.consentExpected).filter(k=>s.consentExpected[k]);document.getElementById('modalBody').innerHTML=`<div class="modal-kpis"><div class="mini-stat"><strong>${s.applications.length}</strong><span>Instrumentos</span></div><div class="mini-stat"><strong>${fmtNum(s.participants)}</strong><span>Participantes efectivos</span></div><div class="mini-stat"><strong>${s.sendDelay} h</strong><span>Tiempo de envío</span></div><div class="mini-stat"><strong>${s.qualityApproved?'Sí':'No'}</strong><span>Registro aprobado</span></div></div><div class="detail-grid"><div class="detail-section"><h4>Información de la sesión</h4><div class="detail-list"><div class="detail-line"><span>Facilitador</span><strong>${s.facilitator}</strong></div><div class="detail-line"><span>Rol</span><strong>${s.facilitatorRole}</strong></div><div class="detail-line"><span>Modalidad</span><strong>${s.modality}</strong></div><div class="detail-line"><span>Estado</span><strong>${s.sessionStatus}</strong></div><div class="detail-line"><span>Supervisión ANSV</span><strong>${s.supervision?'Sí · '+s.supervisionRole:'No'}</strong></div></div></div><div class="detail-section"><h4>Cobertura de instrumentos</h4>${s.applications.map(a=>`<div class="detail-line"><span>${a.short}<div class="td-sub">${a.status}</div></span><strong>${a.effective} efectivos</strong></div>`).join('')}</div></div><div class="detail-grid" style="margin-top:14px"><div class="detail-section"><h4>Consentimientos y soportes</h4>${expected.length?expected.map(k=>`<div class="detail-line"><span>${CONSENTS.find(c=>c.id===k)?.label||k}</span><strong style="color:${s.consentUploaded[k]?'#157a53':'#b63a45'}">${s.consentUploaded[k]?'Cargado':'Pendiente'}</strong></div>`).join(''):'<div class="empty">No se esperaban soportes adicionales.</div>'}</div><div class="detail-section"><h4>Novedades</h4>${s.hasNovelty?`<div class="detail-line"><span>Prioridad</span><strong>${s.priority}</strong></div><div class="detail-line"><span>Categoría</span><strong>${s.novelty.category}</strong></div><p style="font-size:11px;color:var(--muted)">${s.noveltyDescription}</p>`:'<div class="empty">Sesión sin novedades.</div>'}</div></div>`;openModal('detailModal')}
+function openModal(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden'}
+function closeModal(id){document.getElementById(id).classList.remove('open');document.body.style.overflow=''}
+
+function exportSessions(){const list=filteredSessions();const headers=['codigo_sesion','fecha_sesion','departamento','municipio','institucion_educativa','sede','modalidad','facilitador','rol_facilitador','acompanamiento_ansv','instrumentos','participantes_convocados','participantes_asistentes','participantes_efectivos','hubo_novedades','prioridad_novedad','categoria_novedad','tiempo_envio_horas','calidad_aprobada'];const rows=list.map(s=>[s.id,s.date,s.department,s.municipality,s.institution,s.site,s.modality,s.facilitator,s.facilitatorRole,s.supervision?'Sí':'No',s.applications.map(a=>a.short).join(' | '),s.convoked,s.attended,s.participants,s.hasNovelty?'Sí':'No',s.priority||'',s.novelty?.category||'',s.sendDelay,s.qualityApproved?'Sí':'No']);const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='PME_seguimiento_campo.csv';a.click();URL.revokeObjectURL(url);showToast(`${rows.length} sesiones exportadas`)}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2800)}
+function changeView(view){state.view=view;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const titles={dashboard:['Resumen ejecutivo','Seguimiento consolidado del levantamiento de campo'],territories:['Cobertura territorial','Avance por departamentos, municipios e instituciones educativas'],instruments:['Instrumentos','Cobertura cuantitativa, cualitativa y geoespacial'],sessions:['Sesiones de campo','Trazabilidad de los registros del XLSForm'],quality:['Calidad y alertas','Soportes, oportunidad, consistencia y novedades']};document.getElementById('pageTitle').textContent=titles[view][0];document.getElementById('pageSubtitle').textContent=titles[view][1];closeSidebar();setTimeout(()=>{renderAll();if(view==='territories'&&TERRITORY_MAP)TERRITORY_MAP.invalidateSize()},60);saveState()}
+function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('mobileOverlay').classList.add('open')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('mobileOverlay').classList.remove('open')}
+
+function refreshInstrumentOptions(){fillSelect('instrumentFilter',INSTRUMENTS.map(x=>[x.id,x.short]),'Todos');document.getElementById('instrumentFilter').value=state.instrument}
+function normalizeKey(value){return String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}
+function rowValue(row,keys){for(const key of keys){if(Object.prototype.hasOwnProperty.call(row,key)&&String(row[key]??'').trim()!=='')return row[key]}return''}
+function yes(value){return ['si','sí','yes','true','1','x'].includes(normalizeKey(value))}
+function numberValue(value){const n=Number(String(value??'0').replace(/\./g,'').replace(',','.'));return Number.isFinite(n)?n:0}
+function parseDateValue(value){if(!value)return'';const raw=String(value).trim();let d=new Date(raw);if(!Number.isNaN(d.getTime()))return isoDate(d);const m=raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);if(m){const a=+m[1],b=+m[2],y=+m[3];d=a>12?new Date(y,b-1,a):new Date(y,a-1,b);if(!Number.isNaN(d.getTime()))return isoDate(d)}return''}
+function titleValue(value){const t=String(value??'').replace(/_/g,' ').trim();return t?t.charAt(0).toUpperCase()+t.slice(1):''}
+function canonicalPriority(value){const k=normalizeKey(value);return k==='critica'?'Crítica':k==='alta'?'Alta':k==='media'?'Media':k==='baja'?'Baja':''}
+function canonicalStatus(value){const k=normalizeKey(value);if(k.includes('interrump'))return'Interrumpido';if(k.includes('parcial'))return'Avance parcial';if(k.includes('complet'))return'Completado';return titleValue(value)||'Completado'}
+function ensureInstrument(id,label){let code=normalizeKey(id||label)||'sin_detalle';let found=INSTRUMENTS.find(x=>x.id===code);if(found)return found;const l=label||titleValue(code)||'Instrumento sin detalle';const progressive=!['entrevista_actor','gf_comunidad_educativa','gf_comunitario'].includes(code);found={id:code,label:l,short:l.length>28?l.slice(0,27)+'…':l,mode:progressive?'Aplicación progresiva':'Aplicación completa',unit:code.startsWith('enc_')?'participantes efectivos':'aplicaciones',baseUrban:code.startsWith('enc_')?10:1,baseRural:code.startsWith('enc_')?6:1,icon:'+'};INSTRUMENTS.push(found);return found}
+function instrumentFrom(value,label=''){const k=normalizeKey(value||label);const aliases={entrevista_actor:'entrevista_actor',gf_comunidad_educativa:'gf_comunidad_educativa',gf_comunitario:'gf_comunitario',enc_docente_directivo:'enc_docente_directivo',enc_estudiantes:'enc_estudiantes',enc_acudientes:'enc_acudientes',enc_transportadores:'enc_transportadores',instrumento_gis:'instrumento_gis',gis:'instrumento_gis',geoespacial:'instrumento_gis'};if(aliases[k])return ensureInstrument(aliases[k],label);const l=normalizeKey(label);if(l.includes('estudiante'))return ensureInstrument('enc_estudiantes',label);if(l.includes('acudiente'))return ensureInstrument('enc_acudientes',label);if(l.includes('docente')||l.includes('directivo'))return ensureInstrument('enc_docente_directivo',label);if(l.includes('transportador'))return ensureInstrument('enc_transportadores',label);if(l.includes('geoespacial')||l.includes('gis'))return ensureInstrument('instrumento_gis',label);if(l.includes('entrevista'))return ensureInstrument('entrevista_actor',label);if(l.includes('comunidad_educativa'))return ensureInstrument('gf_comunidad_educativa',label);if(l.includes('grupo_focal')||l.includes('comunitario'))return ensureInstrument('gf_comunitario',label);return ensureInstrument(k||'sin_detalle',label||'Instrumento sin detalle')}
+function noveltyLabel(value){const map={logistica:'Logística',metodologica:'Metodológica',tecnica:'Técnica/tecnológica',tecnica_tecnologica:'Técnica/tecnológica',etica:'Ética',seguridad:'Seguridad',clima:'Clima',acceso_ie:'Acceso o autorización de la IE',asistencia:'Baja asistencia',horarios:'Horarios',transporte:'Transporte',otra:'Otra'};const vals=String(value??'').split(/[|,; ]+/).filter(Boolean).map(x=>map[normalizeKey(x)]||titleValue(x));return vals.join(' · ')||'Otra'}
+function roleLabel(value){const map={facilitador_campo:'Facilitador de campo',apoyo_tecnico_uts:'Apoyo técnico UTS',observador_metodologico:'Observador metodológico',supervisor:'Supervisor'};return map[normalizeKey(value)]||titleValue(value)}
+function resolveTerritory(departmentCode,departmentLabel,municipalityCode,municipalityLabel){let t=TERRITORIES.find(x=>x.departmentKey===normalizeKey(departmentCode)&&x.municipalityKey===normalizeKey(municipalityCode));if(!t)t=TERRITORIES.find(x=>normalizeKey(x.department)===normalizeKey(departmentLabel||departmentCode)&&normalizeKey(x.municipality)===normalizeKey(municipalityLabel||municipalityCode));if(!t)t=TERRITORIES.find(x=>x.departmentKey===normalizeKey(departmentCode)&&normalizeKey(x.municipality)===normalizeKey(municipalityLabel||municipalityCode));return t||{departmentKey:normalizeKey(departmentCode||departmentLabel)||'sin_departamento',department:departmentLabel||titleValue(departmentCode)||'Sin departamento',municipalityKey:normalizeKey(municipalityCode||municipalityLabel)||'sin_municipio',municipality:municipalityLabel||titleValue(municipalityCode)||'Sin municipio'}}
+function coordForTerritory(t){const exact=MUNICIPALITY_COORDS[t.departmentKey+'|'+t.municipalityKey];if(exact)return exact;const base=DEPT_COORDS[t.departmentKey]||[4.5,-74];const siblings=TERRITORIES.filter(x=>x.departmentKey===t.departmentKey);const idx=Math.max(0,siblings.findIndex(x=>x.municipalityKey===t.municipalityKey));const angle=(idx+1)*2.35,radius=.12+idx*.035;return[base[0]+Math.sin(angle)*radius,base[1]+Math.cos(angle)*radius]}
+function consentState(applications){const ids=new Set(applications.map(a=>a.instrumentId));const students=ids.has('enc_estudiantes')||ids.has('enc_acudientes');const qualitative=['entrevista_actor','gf_comunidad_educativa','gf_comunitario'].some(x=>ids.has(x));return{expected:{nna:students,institutional:true,asentimiento_12_18:students,autorizacion_cualitativa:qualitative,asentimiento_7_11:students},uploaded:{nna:false,institutional:false,asentimiento_12_18:false,autorizacion_cualitativa:false,asentimiento_7_11:false}}}
+function parseCsvText(text){const first=text.replace(/^\uFEFF/,'');let inQuotes=false,line='';for(let i=0;i<first.length;i++){const c=first[i];if(c==='"')inQuotes=!inQuotes;if((c==='\n'||c==='\r')&&!inQuotes)break;line+=c}const candidates=[',',';','\t'];const delimiter=candidates.sort((a,b)=>(line.split(b).length-line.split(a).length))[0];const rows=[];let row=[],field='',quoted=false;for(let i=0;i<first.length;i++){const c=first[i];if(c==='"'){if(quoted&&first[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(c===delimiter&&!quoted){row.push(field);field=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&first[i+1]==='\n')i++;row.push(field);field='';if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[]}else field+=c}if(field||row.length){row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row)}if(!rows.length)return[];const headers=rows.shift().map(h=>String(h).trim());return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])))}
+function classifyRows(rows){if(!rows.length)return'unknown';const h=Object.keys(rows[0]);if(h.includes('instrumento_codigo')&&h.includes('codigo_sesion'))return'flat';if(h.includes('parentglobalid')&&h.includes('instrumento_aplicado'))return'repeat';if(h.includes('Código de sesión')||h.includes('codigo_sesion'))return'parent';return'unknown'}
+function sessionFromFlatRows(rows){const groups=new Map();rows.forEach((r,idx)=>{const id=String(rowValue(r,['codigo_sesion','Código de sesión'])||`SESION-${idx+1}`);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r)});return[...groups.entries()].map(([id,list])=>{const r=list[0],t=resolveTerritory(rowValue(r,['departamento_codigo','Departamento priorizado']),rowValue(r,['departamento']),rowValue(r,['municipio_codigo','Municipio priorizado']),rowValue(r,['municipio']));const apps=list.map((x,i)=>{const ins=instrumentFrom(rowValue(x,['instrumento_codigo','instrumento_aplicado']),rowValue(x,['instrumento']));return{instrumentId:ins.id,instrument:ins.label,short:ins.short,effective:numberValue(rowValue(x,['participantes_efectivos'])),convoked:numberValue(rowValue(x,['participantes_convocados'])),attended:numberValue(rowValue(x,['participantes_asistentes'])),status:canonicalStatus(rowValue(x,['estado_instrumento'])),actors:String(rowValue(x,['actores_codigos','actores_participantes'])).split(/[| ]+/).filter(Boolean),observations:rowValue(x,['observaciones_instrumento']),interruptionReason:rowValue(x,['motivo_interrupcion'])}});const hasNovelty=yes(rowValue(r,['hubo_novedades','¿Se presentaron novedades durante la sesión?']));const novelty={category:noveltyLabel(rowValue(r,['categorias_novedad_codigos','categorias_novedad','Categorías de novedad presentadas']))};const cs=consentState(apps);const sessionStatus=apps.some(a=>a.status==='Interrumpido')?'Interrumpida':apps.some(a=>a.status==='Avance parcial')?'Parcial':'Completada';return{id,date:parseDateValue(rowValue(r,['fecha_sesion','Fecha de la sesión','today_date']))||isoDate(DEMO_DATE),departmentKey:t.departmentKey,department:t.department,municipalityKey:t.municipalityKey,municipality:t.municipality,institution:rowValue(r,['institucion_educativa','Institución Educativa'])||`Institución Educativa ${t.municipality}`,site:rowValue(r,['sede','Nombre de la sede donde se realiza la sesión'])||'Sede principal',dane:rowValue(r,['codigo_dane','Código DANE de la IE']),area:titleValue(rowValue(r,['area_ie','Zona de la IE']))||'Por definir',modality:titleValue(rowValue(r,['modalidad','Modalidad de la sesión']))||'Presencial',facilitator:rowValue(r,['facilitador','Nombre completo de quien diligencia el registro'])||'Sin dato',facilitatorRole:roleLabel(rowValue(r,['rol_facilitador','Rol de quien diligencia el registro'])),supervision:yes(rowValue(r,['acompanamiento_ansv','¿Hubo acompañamiento de la Supervisión ANSV durante la sesión?'])),supervisionRole:roleLabel(rowValue(r,['rol_acompanante_ansv','Rol de la persona acompañante'])),applications:apps,participants:sum(apps,a=>a.effective),convoked:sum(apps,a=>a.convoked),attended:sum(apps,a=>a.attended),hasNovelty,novelty:hasNovelty?novelty:null,priority:canonicalPriority(rowValue(r,['prioridad_novedad','Nivel de prioridad de la novedad']))||'Media',affectsProgress:yes(rowValue(r,['novedad_impide_avance','¿La novedad interrumpió o afectó la aplicación de algún instrumento?'])),noveltyDescription:rowValue(r,['descripcion_novedad','Descripción consolidada de la novedad']),sessionStatus,consentExpected:cs.expected,consentUploaded:cs.uploaded,sendDelay:numberValue(rowValue(r,['tiempo_envio_horas'])),qualityApproved:rowValue(r,['calidad_aprobada'])?yes(rowValue(r,['calidad_aprobada'])):sessionStatus!=='Interrumpida',observations:rowValue(r,['observaciones_generales','Observaciones generales']),hasNextSession:yes(rowValue(r,['tiene_proxima_sesion','¿Tiene programada una siguiente sesión de aplicación?'])),nextSessionDate:parseDateValue(rowValue(r,['fecha_proxima_sesion','Fecha prevista de la siguiente sesión (si está definida)'])),nextPlanned:String(rowValue(r,['instrumentos_proxima_sesion_codigos','instrumentos_proxima_sesion','¿Qué instrumentos planea aplicar en la siguiente sesión?'])).split(/[| ]+/).filter(Boolean).map(x=>instrumentFrom(x).short)}})}
+function sessionFromParentRows(parents,repeats){const byParent=new Map();repeats.forEach(r=>{const k=normalizeKey(rowValue(r,['parentglobalid']));if(!byParent.has(k))byParent.set(k,[]);byParent.get(k).push(r)});return parents.map((r,idx)=>{const id=String(rowValue(r,['Código de sesión','codigo_sesion'])||`SESION-${idx+1}`),gid=normalizeKey(rowValue(r,['GlobalID','globalid'])),rel=byParent.get(gid)||[];let apps=rel.map(x=>{const ins=instrumentFrom(rowValue(x,['instrumento_aplicado']),rowValue(x,['otro_instrumento']));return{instrumentId:ins.id,instrument:ins.label,short:ins.short,effective:numberValue(rowValue(x,['participantes_efectivos'])),convoked:numberValue(rowValue(x,['participantes_convocados'])),attended:numberValue(rowValue(x,['participantes_asistentes'])),status:canonicalStatus(rowValue(x,['estado_instrumento','estado_instrumento_progresivo','estado_instrumento_completo'])),actors:String(rowValue(x,['actores_participantes'])).split(/[| ]+/).filter(Boolean),observations:rowValue(x,['observaciones_instrumento']),interruptionReason:rowValue(x,['motivo_interrupcion'])}});if(!apps.length){const count=Math.max(1,numberValue(rowValue(r,['Número de instrumentos aplicados en la sesión'])));const ins=ensureInstrument('sin_detalle','Instrumento sin detalle relacionado');apps=Array.from({length:count},()=>({instrumentId:ins.id,instrument:ins.label,short:ins.short,effective:0,convoked:0,attended:0,status:'Sin detalle',actors:[],observations:'Cargue también la tabla relacionada de instrumentos para completar este registro.',interruptionReason:''}))}const t=resolveTerritory(rowValue(r,['Departamento priorizado']),'',rowValue(r,['Municipio priorizado']),'');const hasNovelty=yes(rowValue(r,['¿Se presentaron novedades durante la sesión?']));const cs=consentState(apps);const end=new Date(rowValue(r,['end_time'])),created=new Date(rowValue(r,['CreationDate']));const delay=!Number.isNaN(end.getTime())&&!Number.isNaN(created.getTime())?Math.max(0,(created-end)/36e5):0;const sessionStatus=apps.some(a=>a.status==='Interrumpido')?'Interrumpida':apps.some(a=>a.status==='Avance parcial')?'Parcial':'Completada';return{id,date:parseDateValue(rowValue(r,['Fecha de la sesión','today_date']))||isoDate(DEMO_DATE),departmentKey:t.departmentKey,department:t.department,municipalityKey:t.municipalityKey,municipality:t.municipality,institution:rowValue(r,['Institución Educativa'])||`Institución Educativa ${t.municipality}`,site:rowValue(r,['Nombre de la sede donde se realiza la sesión'])||'Sede principal',dane:rowValue(r,['Código DANE de la IE']),area:titleValue(rowValue(r,['Zona de la IE']))||'Por definir',modality:titleValue(rowValue(r,['Modalidad de la sesión']))||'Presencial',facilitator:rowValue(r,['Nombre completo de quien diligencia el registro'])||'Sin dato',facilitatorRole:roleLabel(rowValue(r,['Rol de quien diligencia el registro'])),supervision:yes(rowValue(r,['¿Hubo acompañamiento de la Supervisión ANSV durante la sesión?'])),supervisionRole:roleLabel(rowValue(r,['Rol de la persona acompañante'])),applications:apps,participants:sum(apps,a=>a.effective),convoked:sum(apps,a=>a.convoked),attended:sum(apps,a=>a.attended),hasNovelty,novelty:hasNovelty?{category:noveltyLabel(rowValue(r,['Categorías de novedad presentadas']))}:null,priority:canonicalPriority(rowValue(r,['Nivel de prioridad de la novedad']))||'Media',affectsProgress:yes(rowValue(r,['¿La novedad interrumpió o afectó la aplicación de algún instrumento?'])),noveltyDescription:rowValue(r,['Descripción consolidada de la novedad']),sessionStatus,consentExpected:cs.expected,consentUploaded:cs.uploaded,sendDelay:+delay.toFixed(1),qualityApproved:sessionStatus!=='Interrumpida'&&delay<=4,observations:rowValue(r,['Observaciones generales']),hasNextSession:yes(rowValue(r,['¿Tiene programada una siguiente sesión de aplicación?'])),nextSessionDate:parseDateValue(rowValue(r,['Fecha prevista de la siguiente sesión (si está definida)'])),nextPlanned:String(rowValue(r,['¿Qué instrumentos planea aplicar en la siguiente sesión?'])).split(/[| ]+/).filter(Boolean).map(x=>instrumentFrom(x).short)}})}
+function sessionFromJson(payload){const sessions=Array.isArray(payload)?payload:(payload.sessions||[]);return sessions.map((s,idx)=>{const t=resolveTerritory(s.departmentCode||s.departmentKey,s.department,s.municipalityCode||s.municipalityKey,s.municipality);const apps=(s.applications||[]).map(a=>{const ins=instrumentFrom(a.instrumentId||a.instrumento_codigo,a.instrument||a.instrumento);return{instrumentId:ins.id,instrument:ins.label,short:ins.short,effective:numberValue(a.effective??a.participantes_efectivos),convoked:numberValue(a.convoked??a.participantes_convocados),attended:numberValue(a.attended??a.participantes_asistentes),status:canonicalStatus(a.status??a.estado_instrumento),actors:a.actors||[],observations:a.observations||a.observaciones_instrumento||'',interruptionReason:a.interruptionReason||a.motivo_interrupcion||''}});const hasNovelty=Boolean(s.hasNovelty??s.hubo_novedades),cs=consentState(apps);return{id:String(s.id||s.codigo_sesion||`SESION-${idx+1}`),date:parseDateValue(s.date||s.fecha_sesion)||isoDate(DEMO_DATE),departmentKey:t.departmentKey,department:t.department,municipalityKey:t.municipalityKey,municipality:t.municipality,institution:s.institution||s.institucion_educativa||`Institución Educativa ${t.municipality}`,site:s.site||s.sede||'Sede principal',dane:s.dane||s.codigo_dane||'',area:titleValue(s.area||s.area_ie)||'Por definir',modality:titleValue(s.modality||s.modalidad)||'Presencial',facilitator:s.facilitator||s.facilitador||'Sin dato',facilitatorRole:roleLabel(s.facilitatorRole||s.rol_facilitador),supervision:Boolean(s.supervision??s.acompanamiento_ansv),supervisionRole:roleLabel(s.supervisionRole||s.rol_acompanante_ansv),applications:apps,participants:sum(apps,a=>a.effective),convoked:sum(apps,a=>a.convoked),attended:sum(apps,a=>a.attended),hasNovelty,novelty:hasNovelty?{category:noveltyLabel(s.noveltyCategories||s.novelty?.category||s.categorias_novedad)}:null,priority:canonicalPriority(s.noveltyPriority||s.priority||s.prioridad_novedad)||'Media',affectsProgress:Boolean(s.noveltyAffectedProgress??s.affectsProgress??s.novedad_impide_avance),noveltyDescription:s.noveltyDescription||s.descripcion_novedad||'',sessionStatus:apps.some(a=>a.status==='Interrumpido')?'Interrumpida':apps.some(a=>a.status==='Avance parcial')?'Parcial':'Completada',consentExpected:s.consentExpected||cs.expected,consentUploaded:s.consentUploaded||cs.uploaded,sendDelay:numberValue(s.sendDelay||s.tiempo_envio_horas),qualityApproved:s.qualityApproved!==undefined?Boolean(s.qualityApproved):!apps.some(a=>a.status==='Interrumpido'),observations:s.generalObservations||s.observations||'',hasNextSession:Boolean(s.hasNextSession??s.tiene_proxima_sesion),nextSessionDate:parseDateValue(s.nextSessionDate||s.fecha_proxima_sesion),nextPlanned:(s.nextInstruments||s.instrumentos_proxima_sesion||[]).map(x=>instrumentFrom(x).short)}})}
+function installSessions(sessions,source){if(!sessions.length)throw new Error('No se encontraron sesiones válidas en los archivos seleccionados.');const dates=sessions.map(s=>s.date).filter(Boolean).sort();if(dates.length)DEMO_DATE=new Date(dates[dates.length-1]+'T12:00:00');DATA={institutions:[],sessions:sessions.sort((a,b)=>b.date.localeCompare(a.date)),upcoming:[],source};const map=new Map();sessions.forEach((s,idx)=>{const key=(s.dane?`DANE:${s.dane}`:`${s.departmentKey}|${s.municipalityKey}|${normalizeKey(s.institution)}`)+'|'+normalizeKey(s.site);if(!map.has(key)){const urban=normalizeKey(s.area)==='urbana';const targets={};INSTRUMENTS.forEach(ins=>targets[ins.id]=urban?ins.baseUrban:ins.baseRural);map.set(key,{id:'IE-CARGA-'+String(map.size+1).padStart(3,'0'),departmentKey:s.departmentKey,department:s.department,municipalityKey:s.municipalityKey,municipality:s.municipality,institution:s.institution,site:s.site,dane:s.dane,area:s.area,targetSessions:urban?4:3,targets,coords:coordForTerritory({departmentKey:s.departmentKey,municipalityKey:s.municipalityKey}),sessions:[],upcoming:null,isPlaceholder:false})}const ie=map.get(key);s.ieId=ie.id;ie.sessions.push(s.id);if(s.hasNextSession&&s.nextSessionDate){const u={id:'NEXT-'+s.id,date:s.nextSessionDate,ieId:ie.id,department:s.department,municipality:s.municipality,institution:s.institution,planned:s.nextPlanned||[]};DATA.upcoming.push(u);ie.upcoming=u.id}});const represented=new Set([...map.values()].map(i=>i.departmentKey+'|'+i.municipalityKey));TERRITORIES.forEach((t,i)=>{const tk=t.departmentKey+'|'+t.municipalityKey;if(represented.has(tk))return;const rng=mulberry32(hashString(tk));const area=rng()>.48?'Urbana':'Rural',targets={};INSTRUMENTS.forEach(ins=>targets[ins.id]=area==='Urbana'?ins.baseUrban:ins.baseRural);map.set('PENDING:'+tk,{id:'IE-PEND-'+String(i+1).padStart(3,'0'),departmentKey:t.departmentKey,department:t.department,municipalityKey:t.municipalityKey,municipality:t.municipality,institution:'Pendiente de registro de institución educativa',site:'Sin sede registrada',dane:'',area,targetSessions:area==='Urbana'?4:3,targets,coords:coordForTerritory(t),sessions:[],upcoming:null,isPlaceholder:true})});DATA.institutions=[...map.values()];finalizeInstitutionData();refreshInstrumentOptions();resetFilters();updateDataSourceUi();renderAll()}
+function finalizeInstitutionData(){DATA.institutions.forEach(ie=>{INSTRUMENTS.forEach(ins=>{if(ie.targets[ins.id]===undefined)ie.targets[ins.id]=ie.area==='Urbana'?ins.baseUrban:ins.baseRural});ie.actual={};INSTRUMENTS.forEach(ins=>ie.actual[ins.id]=0);const ss=ie.sessions.map(id=>DATA.sessions.find(s=>s.id===id)).filter(Boolean);ss.forEach(s=>s.applications.forEach(a=>{const ins=ensureInstrument(a.instrumentId,a.instrument);if(ie.targets[ins.id]===undefined)ie.targets[ins.id]=ie.area==='Urbana'?ins.baseUrban:ins.baseRural;ie.actual[ins.id]=(ie.actual[ins.id]||0)+(ins.unit==='aplicaciones'?1:a.effective)}));ie.actualSessions=ss.length;ie.participants=sum(ss,s=>s.participants);ie.alerts=ss.filter(s=>s.hasNovelty);ie.progress=weightedProgress(ie);ie.status=statusForProgress(ie.progress)});DATA.upcoming.sort((a,b)=>a.date.localeCompare(b.date))}
+function updateDataSourceUi(){const source=DATA.source||{mode:'demo',files:[]};const status=document.getElementById('uploadStatus');const depCount=unique(DATA.institutions.map(i=>i.departmentKey)).length,munCount=unique(DATA.institutions.map(i=>i.departmentKey+'|'+i.municipalityKey)).length;document.getElementById('tagDepartments').textContent=`${depCount} departamentos`;document.getElementById('tagMunicipalities').textContent=`${munCount} municipios`;document.getElementById('tagSessions').textContent=`${DATA.sessions.length} sesiones`;document.getElementById('tagDataMode').textContent=source.mode==='demo'?'Datos simulados':'Base cargada';document.getElementById('cutNote').textContent=`Corte: ${new Intl.DateTimeFormat('es-CO').format(DEMO_DATE)} · procesamiento local`;document.querySelector('.sidebar-footer').innerHTML=`<strong>PME · ANSV–ONSV · UTS</strong><br>Fecha de corte: ${new Intl.DateTimeFormat('es-CO').format(DEMO_DATE)}`;if(source.mode==='demo'){status.className='upload-status';status.innerHTML='<span class="source-badge">Datos demostrativos activos</span><span>Los archivos se procesan localmente en el navegador y no se envían a ningún servidor.</span>'}else{status.className='upload-status success';status.innerHTML=`<span class="source-badge">Base cargada</span><span>${source.files.map(escapeHtml).join(' · ')} · ${DATA.sessions.length} sesiones · ${munCount} municipios visibles</span>${source.warning?`<span>⚠ ${escapeHtml(source.warning)}</span>`:''}`}}
+async function processSelectedFiles(){if(!SELECTED_FILES.length)return;const status=document.getElementById('uploadStatus');status.className='upload-status processing';status.textContent='Procesando archivos y reconstruyendo el tablero…';try{let flat=[],parents=[],repeats=[],jsonSessions=[],unknown=[];for(const file of SELECTED_FILES){const text=await file.text();if(file.name.toLowerCase().endsWith('.json')){const payload=JSON.parse(text);jsonSessions.push(...sessionFromJson(payload));continue}const rows=parseCsvText(text),type=classifyRows(rows);if(type==='flat')flat.push(...rows);else if(type==='repeat')repeats.push(...rows);else if(type==='parent')parents.push(...rows);else unknown.push(file.name)}let sessions=[];let warning='';if(flat.length)sessions=sessionFromFlatRows(flat);else if(jsonSessions.length)sessions=jsonSessions;else if(parents.length){sessions=sessionFromParentRows(parents,repeats);if(!repeats.length)warning='Se cargó la capa de sesiones sin la tabla relacionada; el detalle de instrumentos se mostrará como pendiente.'}else throw new Error('El formato no fue reconocido. Use la base plana, el JSON del demo o las exportaciones de sesiones e instrumentos.');installSessions(sessions,{mode:'upload',files:SELECTED_FILES.map(f=>f.name),warning});document.getElementById('dataFiles').value='';SELECTED_FILES=[];document.getElementById('loadDataBtn').disabled=true;showToast(`${sessions.length} sesiones cargadas correctamente`)}catch(err){status.className='upload-status error';status.innerHTML=`<strong>No fue posible cargar la base.</strong><span>${escapeHtml(err.message)}</span>`;showToast('Error al procesar la base')}}
+function restoreDemo(){INSTRUMENTS.splice(8);DEMO_DATE=new Date('2026-07-15T12:00:00');DATA={institutions:[],sessions:[],upcoming:[],source:{mode:'demo',files:[],warning:''}};buildDemoData();DATA.source={mode:'demo',files:[],warning:''};refreshInstrumentOptions();resetFilters();updateDataSourceUi();renderAll();document.getElementById('dataFiles').value='';SELECTED_FILES=[];document.getElementById('loadDataBtn').disabled=true;showToast('Datos demostrativos restaurados')}
+
+function bindUi(){document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));document.getElementById('menuBtn').addEventListener('click',openSidebar);document.getElementById('mobileOverlay').addEventListener('click',closeSidebar);document.getElementById('printBtn').addEventListener('click',()=>window.print());document.getElementById('exportBtn').addEventListener('click',exportSessions);document.getElementById('exportSessionsBtn').addEventListener('click',exportSessions);document.getElementById('methodBtn').addEventListener('click',()=>openModal('methodModal'));document.getElementById('closeModal').addEventListener('click',()=>closeModal('detailModal'));document.getElementById('closeMethod').addEventListener('click',()=>closeModal('methodModal'));['detailModal','methodModal'].forEach(id=>document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id)closeModal(id)}));document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('detailModal');closeModal('methodModal')}});document.getElementById('prevPage').addEventListener('click',()=>{if(state.page>1){state.page--;renderSessions()}});document.getElementById('nextPage').addEventListener('click',()=>{state.page++;renderSessions()});document.getElementById('dataFiles').addEventListener('change',e=>{SELECTED_FILES=[...e.target.files];document.getElementById('loadDataBtn').disabled=!SELECTED_FILES.length;const status=document.getElementById('uploadStatus');status.className='upload-status';status.innerHTML=SELECTED_FILES.length?`<span class="source-badge">${SELECTED_FILES.length} archivo(s) seleccionado(s)</span><span>${SELECTED_FILES.map(f=>escapeHtml(f.name)).join(' · ')}</span>`:'<span class="source-badge">Sin archivos seleccionados</span>'});document.getElementById('loadDataBtn').addEventListener('click',processSelectedFiles);document.getElementById('restoreDemoBtn').addEventListener('click',restoreDemo);window.addEventListener('resize',()=>{clearTimeout(window.__resizeTimer);window.__resizeTimer=setTimeout(renderAll,150)})}
+buildDemoData();DATA.source={mode:'demo',files:[],warning:''};loadState();bindUi();setupFilters();
+['departmentFilter','municipalityFilter','instrumentFilter','statusFilter','periodFilter'].forEach(id=>{const key=id.replace('Filter','');if(state[key]!==undefined)document.getElementById(id).value=state[key]});refreshDepartmentOptions();refreshMunicipalityOptions();updateDataSourceUi();changeView(state.view||'dashboard');renderAll();
+</script>
+</body>
+</html>
