@@ -100,8 +100,9 @@
     .ring-center{position:relative;text-align:center}
     .ring-value{font-size:30px;font-weight:900;color:var(--navy-950)}
     .ring-label{font-size:11px;color:var(--muted)}
-    .metric-row{display:grid;grid-template-columns:135px 1fr 55px;gap:9px;align-items:center;margin:11px 0}
-    .metric-name{font-size:12px;color:#3c5260;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .metric-row{display:grid;grid-template-columns:minmax(150px,1.15fr) minmax(105px,1fr) minmax(68px,auto);gap:9px;align-items:center;margin:11px 0}
+    .metric-name{font-size:12px;color:#3c5260;font-weight:650;line-height:1.2}
+    .metric-unit{display:block;margin-top:3px;color:var(--muted);font-size:9px;font-weight:550}
     .progress{height:9px;background:#e7eef1;border-radius:999px;overflow:hidden}
     .progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--teal-600),#52c8ce);width:0;transition:width .35s ease}
     .metric-value{text-align:right;font-weight:850;font-size:12px;color:var(--navy-900)}
@@ -345,9 +346,9 @@
         <div class="method-tags"><span class="method-tag" id="tagDepartments">22 departamentos</span><span class="method-tag" id="tagMunicipalities">65 municipios</span><span class="method-tag" id="tagSessions">0 sesiones</span><span class="method-tag" id="tagDataMode">Datos simulados</span></div>
       </div>
       <div class="kpi-grid" id="kpiGrid"></div>
-      <div class="section-head"><div><h2 class="section-title">Estado general del levantamiento</h2><div class="section-note">Avance ponderado frente a las metas demostrativas</div></div><div class="data-note" id="cutNote">Corte: 15/07/2026 · actualización local</div></div>
+      <div class="section-head"><div><h2 class="section-title">Estado general del levantamiento</h2><div class="section-note">Promedio de avance por tipo de instrumento frente a las metas demostrativas</div></div><div class="data-note" id="cutNote">Corte: 15/07/2026 · actualización local</div></div>
       <div class="grid-2">
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Avance consolidado</h3><div class="card-sub">Sesiones, instrumentos y cobertura efectiva</div></div><span class="chip" id="scopeChip">Cobertura nacional</span></div><div class="overall-wrap"><div class="ring" id="overallRing"><div class="ring-center"><div class="ring-value" id="overallValue">0%</div><div class="ring-label">avance ponderado</div></div></div><div id="overallMetrics"></div></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Avance consolidado</h3><div class="card-sub">Sesiones, soportes, calidad y avance independiente por instrumento</div></div><span class="chip" id="scopeChip">Cobertura nacional</span></div><div class="overall-wrap"><div class="ring" id="overallRing"><div class="ring-center"><div class="ring-value" id="overallValue">0%</div><div class="ring-label">promedio por instrumento</div></div></div><div id="overallMetrics"></div></div></div>
         <div class="card"><div class="card-head"><div><h3 class="card-title">Avance por departamento</h3><div class="card-sub">Comparación rápida de cobertura territorial</div></div><span class="chip">Semáforo operativo</span></div><div class="zone-list" id="zoneList"></div></div>
       </div>
       <div class="section-head"><div><h2 class="section-title">Ritmo de ejecución y cobertura</h2><div class="section-note">Evolución semanal y distribución por estado</div></div></div>
@@ -620,7 +621,10 @@ function buildDemoData(){
 }
 function weightedProgress(ie,instrumentId=state.instrument){
   if(instrumentId&&instrumentId!=='all')return clamp((ie.actual[instrumentId]||0)/(ie.targets[instrumentId]||1),0,1);
-  const target=sum(INSTRUMENTS,i=>ie.targets[i.id]);const actual=sum(INSTRUMENTS,i=>Math.min(ie.targets[i.id],ie.actual[i.id]||0));return target?actual/target:0;
+  const instrumentProgress=INSTRUMENTS
+    .filter(ins=>(ie.targets[ins.id]||0)>0)
+    .map(ins=>clamp((ie.actual[ins.id]||0)/ie.targets[ins.id],0,1));
+  return instrumentProgress.length?sum(instrumentProgress)/instrumentProgress.length:0;
 }
 function statusForProgress(p){if(p<=0)return'no_iniciado';if(p>=.95)return'finalizado';if(p>=.70)return'en_ruta';if(p>=.45)return'riesgo';return'critico'}
 function statusLabel(s){return({finalizado:'Finalizado',en_ruta:'En ruta',riesgo:'En riesgo',critico:'Crítico',no_iniciado:'No iniciado'})[s]||s}
@@ -646,10 +650,14 @@ function aggregate(insts){
   const sessions=DATA.sessions.filter(s=>insts.some(i=>i.id===s.ieId));
   const targetSessions=sum(insts,i=>i.targetSessions);const actualSessions=sessions.length;
   const targetBy={};const actualBy={};INSTRUMENTS.forEach(ins=>{targetBy[ins.id]=sum(insts,i=>i.targets[ins.id]);actualBy[ins.id]=sum(insts,i=>Math.min(i.targets[ins.id],i.actual[ins.id]||0))});
-  const targetMetric=state.instrument==='all'?sum(Object.values(targetBy)):targetBy[state.instrument]||0;
-  const actualMetric=state.instrument==='all'?sum(Object.values(actualBy)):actualBy[state.instrument]||0;
+  const visibleInstrumentIds=state.instrument==='all'?INSTRUMENTS.map(ins=>ins.id):[state.instrument];
+  const instrumentProgress=visibleInstrumentIds
+    .filter(id=>(targetBy[id]||0)>0)
+    .map(id=>clamp((actualBy[id]||0)/targetBy[id],0,1));
+  const targetMetric=sum(visibleInstrumentIds,id=>targetBy[id]||0);
+  const actualMetric=sum(visibleInstrumentIds,id=>actualBy[id]||0);
   const consentExpected=sum(sessions,s=>Object.values(s.consentExpected).filter(Boolean).length);const consentUploaded=sum(sessions,s=>Object.keys(s.consentExpected).filter(k=>s.consentExpected[k]&&s.consentUploaded[k]).length);
-  return {sessions,targetSessions,actualSessions,targetBy,actualBy,targetMetric,actualMetric,progress:targetMetric?actualMetric/targetMetric:0,participants:sum(sessions,s=>s.participants),convoked:sum(sessions,s=>s.convoked),attended:sum(sessions,s=>s.attended),alerts:sessions.filter(s=>s.hasNovelty),criticalAlerts:sessions.filter(s=>s.hasNovelty&&['Crítica','Alta'].includes(s.priority)),qualityApproved:sessions.filter(s=>s.qualityApproved).length,consentExpected,consentUploaded,supervised:sessions.filter(s=>s.supervision).length};
+  return {sessions,targetSessions,actualSessions,targetBy,actualBy,targetMetric,actualMetric,progress:instrumentProgress.length?sum(instrumentProgress)/instrumentProgress.length:0,participants:sum(sessions,s=>s.participants),convoked:sum(sessions,s=>s.convoked),attended:sum(sessions,s=>s.attended),alerts:sessions.filter(s=>s.hasNovelty),criticalAlerts:sessions.filter(s=>s.hasNovelty&&['Crítica','Alta'].includes(s.priority)),qualityApproved:sessions.filter(s=>s.qualityApproved).length,consentExpected,consentUploaded,supervised:sessions.filter(s=>s.supervision).length};
 }
 
 function setupFilters(){
@@ -671,7 +679,7 @@ function renderAll(){
 function updateScopeChip(insts){let label='Cobertura nacional';if(state.municipality!=='all')label=insts[0]?.municipality||'Sin resultados';else if(state.department!=='all')label=insts[0]?.department||'Sin resultados';document.getElementById('scopeChip').textContent=label}
 function renderKpis(insts){
   const a=aggregate(insts);const active=insts.filter(i=>i.actualSessions>0).length;const upcoming=filteredUpcoming().length;const values=[
-    {icon:'%',value:pct(a.progress)+'%',label:'Avance ponderado',delta:'Meta demo',accent:'#00A6B2',soft:'#E6F6F7'},
+    {icon:'%',value:pct(a.progress)+'%',label:'Avance promedio por instrumento',delta:'Meta demo',accent:'#00A6B2',soft:'#E6F6F7'},
     {icon:'IE',value:`${active}/${insts.length}`,label:'Instituciones con actividad',delta:pct(active/(insts.length||1))+'%',accent:'#2E7BC4',soft:'#EAF2FA'},
     {icon:'S',value:fmtNum(a.actualSessions),label:'Sesiones registradas',delta:`Meta ${fmtNum(a.targetSessions)}`,accent:'#5367C8',soft:'#EEF0FC'},
     {icon:'P',value:fmtNum(a.participants),label:'Participantes efectivos',delta:pct(a.attended/(a.convoked||1))+'% asistencia',accent:'#1B9C6A',soft:'#EAF7F1'},
@@ -683,12 +691,18 @@ function renderKpis(insts){
 function renderDashboard(insts){
   const a=aggregate(insts);const p=pct(a.progress);document.getElementById('overallRing').style.setProperty('--p',p);document.getElementById('overallValue').textContent=p+'%';
   const sessionP=a.targetSessions?a.actualSessions/a.targetSessions:0;const consentP=a.consentExpected?a.consentUploaded/a.consentExpected:0;const qualityP=a.sessions.length?a.qualityApproved/a.sessions.length:0;
-  document.getElementById('overallMetrics').innerHTML=metricHtml('Sesiones',sessionP,`${a.actualSessions}/${a.targetSessions}`)+metricHtml('Instrumentos',a.progress,`${fmtNum(a.actualMetric)}/${fmtNum(a.targetMetric)}`)+metricHtml('Soportes',consentP,pct(consentP)+'%')+metricHtml('Calidad',qualityP,pct(qualityP)+'%');
+  const visibleInstruments=state.instrument==='all'?INSTRUMENTS:INSTRUMENTS.filter(ins=>ins.id===state.instrument);
+  const instrumentMetrics=visibleInstruments.map(ins=>{
+    const target=a.targetBy[ins.id]||0;const actual=a.actualBy[ins.id]||0;const progress=target?actual/target:0;
+    const unit=ins.unit==='participantes efectivos'?'participantes efectivos':'aplicaciones';
+    return metricHtml(ins.short,progress,`${fmtNum(actual)}/${fmtNum(target)}`,unit);
+  }).join('');
+  document.getElementById('overallMetrics').innerHTML=metricHtml('Sesiones',sessionP,`${a.actualSessions}/${a.targetSessions}`)+instrumentMetrics+metricHtml('Soportes',consentP,pct(consentP)+'%')+metricHtml('Calidad',qualityP,pct(qualityP)+'%');
   const departments=unique(insts.map(x=>x.department)).sort((a,b)=>a.localeCompare(b,'es'));
   document.getElementById('zoneList').innerHTML=departments.length?departments.map(dep=>{const di=insts.filter(x=>x.department===dep),da=aggregate(di),dp=pct(da.progress),st=statusForProgress(da.progress);return`<div class="zone-item" onclick="setDepartmentFromName('${escapeHtml(dep)}')" style="cursor:pointer"><div><div class="zone-name"><span class="zone-dot" style="background:${statusColor(st)}"></span>${escapeHtml(dep)}</div><div class="zone-meta">${unique(di.map(x=>x.municipality)).length} municipios · ${da.actualSessions} sesiones</div></div><div class="progress"><span style="width:${dp}%;background:${statusColor(st)}"></span></div><div class="metric-value">${dp}%</div></div>`}).join(''):`<div class="empty">No hay departamentos en el filtro actual.</div>`;
   drawTrend(insts);drawStatus(insts);renderAlerts(insts);renderUpcoming(insts);
 }
-function metricHtml(name,value,label){return`<div class="metric-row"><div class="metric-name">${name}</div><div class="progress"><span style="width:${pct(clamp(value,0,1))}%"></span></div><div class="metric-value">${label}</div></div>`}
+function metricHtml(name,value,label,unit=''){return`<div class="metric-row"><div class="metric-name">${name}${unit?`<span class="metric-unit">${unit}</span>`:''}</div><div class="progress"><span style="width:${pct(clamp(value,0,1))}%"></span></div><div class="metric-value">${label}</div></div>`}
 function renderAlerts(insts){const ids=new Set(insts.map(i=>i.id));let alerts=DATA.sessions.filter(s=>ids.has(s.ieId)&&s.hasNovelty).sort((a,b)=>{const rank={Crítica:4,Alta:3,Media:2,Baja:1};return(rank[b.priority]-rank[a.priority])||b.date.localeCompare(a.date)}).slice(0,9);document.getElementById('alertCountChip').textContent=`${alerts.length} visibles`;document.getElementById('alertList').innerHTML=alerts.length?alerts.map(s=>`<div class="alert-item" onclick="openSession('${s.id}')"><span class="alert-level" style="background:${priorityColor(s.priority)}"></span><div class="alert-main"><strong>${s.priority} · ${s.novelty.category}</strong><p>${escapeHtml(s.municipality)} · ${escapeHtml(s.noveltyDescription)}</p></div><span class="small-date">${fmtDate(s.date,{day:'2-digit',month:'short'})}</span></div>`).join(''):`<div class="empty">No hay alertas para el filtro seleccionado.</div>`}
 function renderUpcoming(insts){const ids=new Set(insts.map(i=>i.id));const up=DATA.upcoming.filter(x=>ids.has(x.ieId)).slice(0,9);document.getElementById('upcomingCountChip').textContent=`${up.length} visibles`;document.getElementById('upcomingList').innerHTML=up.length?up.map(u=>`<div class="upcoming-item" onclick="openInstitution('${u.ieId}')"><div class="nav-icon" style="background:#e8f6f7;color:#087c85">${new Date(u.date+'T12:00:00').getDate()}</div><div class="upcoming-main"><strong>${escapeHtml(u.municipality)} · ${escapeHtml(u.institution)}</strong><p>${escapeHtml(u.planned.join(' · ')||'Por definir')}</p></div><span class="small-date">${fmtDate(u.date,{day:'2-digit',month:'short'})}</span></div>`).join(''):`<div class="empty">No hay próximas sesiones para el filtro seleccionado.</div>`}
 
