@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Centro de seguimiento de la prueba piloto del Proyecto de Movilidad Escolar Segura en Boyacá." />
+  <title>Prueba piloto PME · Boyacá</title>
+  <style>
+    :root{
+      --navy-950:#052B46;--navy-900:#063B5C;--navy-800:#075174;
+      --teal-700:#008B96;--teal-600:#00A6B2;--teal-500:#21BBC3;
+      --green-500:#1B9C6A;--green-soft:#EAF7F1;
+      --surface:#FFFFFF;--canvas:#EEF4F7;--text:#1E3342;--muted:#687B88;
+      --line:#D8E4E9;--shadow:0 10px 28px rgba(5,43,70,.08);--shadow-soft:0 5px 16px rgba(5,43,70,.06);
+      --radius:18px;--sidebar:250px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--canvas);color:var(--text);font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+    button,select{font:inherit}button{cursor:pointer}
+    .app{min-height:100vh;display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:20px 16px;background:linear-gradient(165deg,var(--navy-950),var(--navy-900));color:#fff;display:flex;flex-direction:column;z-index:20}
+    .brand{display:flex;gap:12px;align-items:center;padding:4px 8px 20px;border-bottom:1px solid rgba(255,255,255,.13)}
+    .brand-mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#fff,#d9f3f5);display:grid;place-items:center;color:var(--navy-900);font-size:24px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+    .brand-title{font-size:17px;font-weight:850;line-height:1.1}.brand-sub{font-size:10px;color:#bfe2ea;margin-top:5px;letter-spacing:.06em;text-transform:uppercase}
+    .pilot-pill{margin:16px 8px 10px;padding:10px 11px;border-radius:12px;background:rgba(27,156,106,.18);border:1px solid rgba(129,224,187,.35);color:#e3fff3;font-size:12px;display:flex;gap:8px;align-items:center}
+    .pilot-dot{width:9px;height:9px;border-radius:50%;background:#5FE0A8;box-shadow:0 0 0 4px rgba(95,224,168,.12)}
+    .nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#8fc5d0;margin:18px 10px 8px;font-weight:700}
+    .nav{display:flex;flex-direction:column;gap:5px}
+    .nav-btn{border:0;background:transparent;color:#d9edf2;border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:11px;text-align:left;font-weight:700}
+    .nav-btn:hover,.nav-btn.active{background:rgba(0,166,178,.20);color:#fff}.nav-btn.active{box-shadow:inset 3px 0 var(--teal-500)}
+    .nav-icon{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:13px}
+    .sidebar-note{padding:0 10px;color:#c2e0e6;font-size:11px;line-height:1.7}
+    .sidebar-footer{margin-top:auto;padding:18px 8px 4px;color:#a8ced6;font-size:11px;border-top:1px solid rgba(255,255,255,.12)}.sidebar-footer strong{color:#fff}
+    .main{min-width:0;padding:0 28px 38px}
+    .topbar{min-height:86px;display:flex;align-items:center;justify-content:space-between;gap:18px;position:sticky;top:0;z-index:15;background:rgba(238,244,247,.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(216,228,233,.7)}
+    .title{margin:0;color:var(--navy-950);font-size:24px;letter-spacing:-.02em;font-weight:900}.subtitle{margin-top:4px;color:var(--muted)}
+    .top-actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:var(--navy-900);border-radius:12px;padding:10px 13px;font-weight:800;box-shadow:0 2px 5px rgba(5,43,70,.03)}.btn:hover{background:#f9fcfd;border-color:#abc6cf}.btn.primary{background:var(--teal-600);border-color:var(--teal-600);color:#fff}
+    .hero{margin:18px 0 14px;border-radius:18px;padding:20px 22px;background:linear-gradient(105deg,var(--navy-900),var(--teal-700));color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow)}
+    .hero strong{font-size:18px}.hero p{margin:5px 0 0;color:#d6eef1;font-size:12px;max-width:750px}.hero-tags{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.tag{padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);font-size:10px;font-weight:800;white-space:nowrap}
+    .filters{display:flex;justify-content:flex-end;align-items:end;gap:10px;margin:0 0 16px}.filter label{display:block;margin:0 0 6px 2px;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:850;letter-spacing:.05em}.control{height:40px;min-width:210px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);padding:0 10px;outline:none}.control:focus{border-color:var(--teal-600);box-shadow:0 0 0 3px rgba(0,166,178,.12)}
+    .kpis{display:grid;grid-template-columns:repeat(5,minmax(145px,1fr));gap:12px}.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow-soft);position:relative;overflow:hidden;min-height:128px}.kpi:after{content:"";position:absolute;width:84px;height:84px;border-radius:50%;right:-28px;top:-29px;background:var(--soft,#e8f5f7)}.kpi-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.kpi-icon{width:36px;height:36px;border-radius:11px;background:var(--soft,#e8f5f7);color:var(--accent,var(--teal-700));display:grid;place-items:center;font-weight:900}.kpi-chip{font-size:10px;font-weight:900;color:var(--green-500);background:var(--green-soft);padding:4px 7px;border-radius:999px}.kpi-value{font-size:28px;line-height:1;font-weight:950;color:var(--navy-950);margin-top:13px}.kpi-label{margin-top:7px;color:var(--muted);font-size:12px;font-weight:700}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:24px 0 12px}.section-title{margin:0;color:var(--navy-950);font-size:18px;font-weight:900}.section-note{font-size:12px;color:var(--muted);margin-top:3px}.status-pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:6px 9px;background:var(--green-soft);color:#157A53;font-size:10px;font-weight:900}
+    .grid-2{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow-soft);min-width:0}.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.card-title{margin:0;color:var(--navy-950);font-size:15px;font-weight:900}.card-sub{margin-top:3px;color:var(--muted);font-size:11px}.chip{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;background:#eef7f8;color:var(--teal-700);font-size:10px;font-weight:900;white-space:nowrap}
+    .municipality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mun-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;box-shadow:var(--shadow-soft)}.mun-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mun-name{font-size:17px;font-weight:900;color:var(--navy-950)}.mun-ie{font-size:11px;color:var(--muted);margin-top:3px}.mun-number{font-size:32px;font-weight:950;color:var(--navy-950);line-height:1;margin:18px 0 5px}.mun-caption{font-size:11px;color:var(--muted)}
+    .progress-row{display:grid;grid-template-columns:120px 1fr 70px;gap:10px;align-items:center;margin:13px 0}.progress-name{font-size:11px;font-weight:750;color:#3c5260}.progress{height:9px;background:#e7eef1;border-radius:999px;overflow:hidden}.progress span{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--teal-600),#52c8ce);border-radius:inherit}.progress-value{text-align:right;font-size:11px;font-weight:900;color:var(--navy-900)}
+    .bar-list{display:flex;flex-direction:column;gap:16px}.bar-row{display:grid;grid-template-columns:100px 1fr 62px;gap:10px;align-items:center}.bar-label{font-size:12px;font-weight:850;color:var(--navy-950)}.bar-track{height:25px;background:#edf2f4;border-radius:9px;overflow:hidden;position:relative}.bar-fill{height:100%;background:linear-gradient(90deg,var(--teal-700),var(--teal-500));border-radius:9px}.bar-value{text-align:right;font-weight:900;color:var(--navy-900)}
+    .session-table{width:100%;border-collapse:collapse;min-width:720px}.table-wrap{overflow:auto}.session-table th{background:#f5f9fa;color:#526875;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.045em;padding:11px 12px;border-bottom:1px solid var(--line)}.session-table td{padding:13px 12px;border-bottom:1px solid #edf2f4;font-size:11px}.session-table tr:last-child td{border-bottom:0}.td-main{font-size:12px;font-weight:850;color:var(--navy-950)}.td-sub{font-size:10px;color:var(--muted);margin-top:2px}
+    .empty{border:1px dashed var(--line);border-radius:14px;background:#fbfdfe;padding:28px;text-align:center;color:var(--muted)}.empty strong{display:block;color:#157A53;font-size:14px;margin-bottom:4px}
+    .footnote{font-size:10px;color:var(--muted);margin-top:12px}.view{display:none}.view.active{display:block}
+    @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto}.nav{flex-direction:row;flex-wrap:wrap}.sidebar-footer{margin-top:18px}.main{padding:0 18px 30px}.topbar{position:relative}.grid-2,.municipality-grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.hero-tags{justify-content:flex-start}}
+    @media(max-width:650px){.kpis{grid-template-columns:1fr 1fr}.filters{justify-content:stretch}.control{width:100%;min-width:0}.title{font-size:20px}.top-actions .btn:first-child{display:none}}
+    @media(max-width:430px){.main{padding:0 11px 24px}.kpis{grid-template-columns:1fr}.topbar{align-items:flex-start}.top-actions{flex-direction:column}.hero{padding:17px}.progress-row{grid-template-columns:100px 1fr 58px}}
+    @media print{.sidebar,.top-actions,.filters{display:none!important}.app{display:block}.main{padding:0}.topbar{position:static;background:#fff}.card,.kpi,.mun-card{box-shadow:none}body{background:#fff}.view{display:block!important}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PME</div>
+      <div><div class="brand-title">Centro de seguimiento</div><div class="brand-sub">Movilidad Escolar Segura</div></div>
+    </div>
+    <div class="pilot-pill"><span class="pilot-dot"></span> Prueba piloto finalizada</div>
+    <div class="nav-label">Navegación</div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="resumen"><span class="nav-icon">▦</span>Resumen ejecutivo</button>
+      <button class="nav-btn" data-view="cobertura"><span class="nav-icon">⌖</span>Cobertura piloto</button>
+      <button class="nav-btn" data-view="sesiones"><span class="nav-icon">≡</span>Sesiones</button>
+    </nav>
+    <div class="nav-label">Alcance piloto</div>
+    <div class="sidebar-note">Boyacá<br>Duitama · Jesús Maestro<br>Sogamoso · Institución Educativa Magdalena<br>192 encuestas · 8 sesiones</div>
+    <div class="sidebar-footer"><strong>ANSV–ONSV · UTS</strong><br>Prueba piloto PME · Boyacá</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><h1 class="title" id="pageTitle">Resumen ejecutivo · Prueba piloto</h1><div class="subtitle" id="pageSubtitle">Seguimiento consolidado del piloto en Boyacá</div></div>
+      <div class="top-actions"><button class="btn" id="csvBtn">⇩ Exportar resumen</button><button class="btn primary" onclick="window.print()">▣ Reporte</button></div>
+    </header>
+
+    <div class="hero">
+      <div><strong>Prueba piloto completada al 100%</strong><p>El piloto se desarrolló en Duitama y Sogamoso, con una institución educativa por municipio. Se completaron 192 encuestas y 8 sesiones, sin alertas registradas.</p></div>
+      <div class="hero-tags"><span class="tag">Boyacá</span><span class="tag">2 municipios</span><span class="tag">2 instituciones</span><span class="tag">Estado: finalizado</span></div>
+    </div>
+
+    <div class="filters"><div class="filter"><label for="municipio">Municipio</label><select id="municipio" class="control"><option value="all">Todos</option><option value="duitama">Duitama</option><option value="sogamoso">Sogamoso</option></select></div></div>
+
+    <section class="view active" id="view-resumen">
+      <div class="kpis" id="kpiGrid"></div>
+
+      <div class="section-head"><div><h2 class="section-title">Estado general del piloto</h2><div class="section-note">Cumplimiento de metas y distribución territorial</div></div><span class="status-pill">● Piloto finalizado</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><h3 class="card-title">Cumplimiento consolidado</h3><div class="card-sub">Resultados frente a la meta definida para la prueba piloto</div></div><span class="chip" id="scopeChip">Boyacá</span></div>
+          <div id="progressList"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3 class="card-title">Encuestas por municipio</h3><div class="card-sub">Distribución de las 192 encuestas realizadas</div></div><span class="chip">100% meta</span></div>
+          <div class="bar-list" id="surveyBars"></div>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2 class="section-title">Resultado por municipio</h2><div class="section-note">Institución educativa, encuestas, sesiones y estado</div></div></div>
+      <div class="municipality-grid" id="municipalityCards"></div>
+
+      <div class="section-head"><div><h2 class="section-title">Alertas</h2><div class="section-note">Novedades que requieren gestión</div></div></div>
+      <div class="card"><div class="empty"><strong>Sin alertas registradas</strong>No se reportaron alertas en ninguna de las dos instituciones durante la prueba piloto.</div></div>
+    </section>
+
+    <section class="view" id="view-cobertura">
+      <div class="section-head"><div><h2 class="section-title">Cobertura de la prueba piloto</h2><div class="section-note">Detalle comparativo de los dos municipios y sus instituciones educativas</div></div><span class="status-pill">2 de 2 finalizadas</span></div>
+      <div class="municipality-grid" id="coverageCards"></div>
+      <div class="section-head"><div><h2 class="section-title">Consolidado territorial</h2></div></div>
+      <div class="card table-wrap">
+        <table class="session-table">
+          <thead><tr><th>Departamento</th><th>Municipio</th><th>Institución educativa</th><th>Encuestas</th><th>Sesiones</th><th>Cumplimiento</th><th>Estado</th></tr></thead>
+          <tbody id="coverageTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="view" id="view-sesiones">
+      <div class="section-head"><div><h2 class="section-title">Sesiones de campo</h2><div class="section-note">Resumen agregado del piloto; no se incorporan fechas no suministradas</div></div><span class="status-pill">8 sesiones completadas</span></div>
+      <div class="card table-wrap">
+        <table class="session-table">
+          <thead><tr><th>Municipio</th><th>Institución educativa</th><th>Sesiones realizadas</th><th>Encuestas realizadas</th><th>Meta</th><th>Alertas</th><th>Estado</th></tr></thead>
+          <tbody id="sessionTable"></tbody>
+        </table>
+      </div>
+      <div class="footnote">La página presenta exclusivamente la información suministrada para la prueba piloto y evita agregar fechas, aprobaciones o controles de envío no reportados.</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const DATA = [
+  {key:'duitama',department:'Boyacá',municipality:'Duitama',institution:'Jesús Maestro',surveys:20,target:20,sessions:3,alerts:0,status:'Finalizado'},
+  {key:'sogamoso',department:'Boyacá',municipality:'Sogamoso',institution:'Institución Educativa Magdalena',surveys:172,target:172,sessions:5,alerts:0,status:'Finalizado'}
+];
+const state={municipality:'all',view:'resumen'};
+const fmt=n=>new Intl.NumberFormat('es-CO').format(n);
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function current(){return state.municipality==='all'?DATA:DATA.filter(d=>d.key===state.municipality)}
+function totals(rows){return rows.reduce((a,d)=>({surveys:a.surveys+d.surveys,target:a.target+d.target,sessions:a.sessions+d.sessions,alerts:a.alerts+d.alerts,institutions:a.institutions+1}),{surveys:0,target:0,sessions:0,alerts:0,institutions:0})}
+function render(){
+  const rows=current(),t=totals(rows),completion=pct(t.surveys,t.target);
+  const kpis=[
+    {icon:'E',value:fmt(t.surveys),label:'Encuestas realizadas',chip:`Meta ${fmt(t.target)}`,accent:'#00A6B2',soft:'#E6F6F7'},
+    {icon:'%',value:completion+'%',label:'Cumplimiento de la meta',chip:'Completada',accent:'#1B9C6A',soft:'#EAF7F1'},
+    {icon:'S',value:fmt(t.sessions),label:'Sesiones realizadas',chip:'100% cerradas',accent:'#5367C8',soft:'#EEF0FC'},
+    {icon:'IE',value:`${t.institutions}/${t.institutions}`,label:'Instituciones finalizadas',chip:'Finalizadas',accent:'#2E7BC4',soft:'#EAF2FA'},
+    {icon:'!',value:fmt(t.alerts),label:'Alertas registradas',chip:'Sin alertas',accent:'#1B9C6A',soft:'#EAF7F1'}
+  ];
+  document.getElementById('kpiGrid').innerHTML=kpis.map(k=>`<article class="kpi" style="--accent:${k.accent};--soft:${k.soft}"><div class="kpi-top"><div class="kpi-icon">${k.icon}</div><div class="kpi-chip">${k.chip}</div></div><div class="kpi-value">${k.value}</div><div class="kpi-label">${k.label}</div></article>`).join('');
+  document.getElementById('scopeChip').textContent=state.municipality==='all'?'Boyacá':rows[0].municipality;
+  document.getElementById('progressList').innerHTML=`
+    <div class="progress-row"><div class="progress-name">Encuestas</div><div class="progress"><span style="width:${completion}%"></span></div><div class="progress-value">${fmt(t.surveys)}/${fmt(t.target)}</div></div>
+    <div class="progress-row"><div class="progress-name">Instituciones</div><div class="progress"><span style="width:100%"></span></div><div class="progress-value">${t.institutions}/${t.institutions}</div></div>
+    <div class="progress-row"><div class="progress-name">Sesiones</div><div class="progress"><span style="width:100%"></span></div><div class="progress-value">${fmt(t.sessions)} completas</div></div>
+    <div class="progress-row"><div class="progress-name">Alertas</div><div class="progress"><span style="width:100%;background:#1B9C6A"></span></div><div class="progress-value">0</div></div>`;
+  const max=Math.max(...rows.map(d=>d.surveys),1);
+  document.getElementById('surveyBars').innerHTML=rows.map(d=>`<div class="bar-row"><div class="bar-label">${d.municipality}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(12,d.surveys/max*100)}%"></div></div><div class="bar-value">${fmt(d.surveys)}</div></div>`).join('');
+  const cards=rows.map(d=>`<article class="mun-card"><div class="mun-top"><div><div class="mun-name">${d.municipality}</div><div class="mun-ie">${d.institution}</div></div><span class="status-pill">● ${d.status}</span></div><div class="mun-number">${fmt(d.surveys)}</div><div class="mun-caption">encuestas realizadas · meta ${fmt(d.target)}</div><div class="progress-row" style="grid-template-columns:90px 1fr 58px"><div class="progress-name">Cumplimiento</div><div class="progress"><span></span></div><div class="progress-value">100%</div></div><div class="progress-row" style="grid-template-columns:90px 1fr 58px"><div class="progress-name">Sesiones</div><div class="progress"><span></span></div><div class="progress-value">${d.sessions}</div></div></article>`).join('');
+  document.getElementById('municipalityCards').innerHTML=cards;
+  document.getElementById('coverageCards').innerHTML=cards;
+  document.getElementById('coverageTable').innerHTML=rows.map(d=>`<tr><td>${d.department}</td><td><div class="td-main">${d.municipality}</div></td><td><div class="td-main">${d.institution}</div></td><td>${fmt(d.surveys)}</td><td>${d.sessions}</td><td><span class="status-pill">100%</span></td><td><span class="status-pill">● ${d.status}</span></td></tr>`).join('');
+  document.getElementById('sessionTable').innerHTML=rows.map(d=>`<tr><td><div class="td-main">${d.municipality}</div><div class="td-sub">${d.department}</div></td><td><div class="td-main">${d.institution}</div></td><td>${d.sessions}</td><td>${fmt(d.surveys)}</td><td>${fmt(d.target)}</td><td>0</td><td><span class="status-pill">● ${d.status}</span></td></tr>`).join('');
+}
+function changeView(view){state.view=view;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${view}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const meta={resumen:['Resumen ejecutivo · Prueba piloto','Seguimiento consolidado del piloto en Boyacá'],cobertura:['Cobertura piloto','Resultados por municipio e institución educativa'],sesiones:['Sesiones de campo','Resumen de las 8 sesiones realizadas']};document.getElementById('pageTitle').textContent=meta[view][0];document.getElementById('pageSubtitle').textContent=meta[view][1]}
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));
+document.getElementById('municipio').addEventListener('change',e=>{state.municipality=e.target.value;render()});
+document.getElementById('csvBtn').addEventListener('click',()=>{const rows=current();const csv=['Departamento,Municipio,Institucion educativa,Encuestas,Meta,Sesiones,Alertas,Estado',...rows.map(d=>[d.department,d.municipality,`"${d.institution.replace(/"/g,'""')}"`,d.surveys,d.target,d.sessions,d.alerts,d.status].join(','))].join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='resumen_prueba_piloto_PME_Boyaca.csv';a.click();URL.revokeObjectURL(a.href)});
+render();
+</script>
+</body>
+</html>
